@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "aura/di",
-            "version": "5.0.10",
+            "version": "5.0.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/auraphp/Aura.Di.git",
-                "reference": "29bc77da501df6bd22c10b12466e9de5ccff07a5"
+                "reference": "4e6a0189a0d52f86baee6aa66e9dbaa6735c5327"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/auraphp/Aura.Di/zipball/29bc77da501df6bd22c10b12466e9de5ccff07a5",
-                "reference": "29bc77da501df6bd22c10b12466e9de5ccff07a5",
+                "url": "https://api.github.com/repos/auraphp/Aura.Di/zipball/4e6a0189a0d52f86baee6aa66e9dbaa6735c5327",
+                "reference": "4e6a0189a0d52f86baee6aa66e9dbaa6735c5327",
                 "shasum": ""
             },
             "require": {
@@ -25,7 +25,7 @@
                 "psr/container": "^2.0.2"
             },
             "provide": {
-                "psr/container-implementation": "^1.0"
+                "psr/container-implementation": "^2.0"
             },
             "require-dev": {
                 "composer/class-map-generator": "^1.1",
@@ -66,9 +66,9 @@
             ],
             "support": {
                 "issues": "https://github.com/auraphp/Aura.Di/issues",
-                "source": "https://github.com/auraphp/Aura.Di/tree/5.0.10"
+                "source": "https://github.com/auraphp/Aura.Di/tree/5.0.11"
             },
-            "time": "2026-11-02T15:23:04+00:00"
+            "time": "2026-11-25T21:17:40+00:00"
         },
         {
             "name": "bacon/bacon-qr-code",
