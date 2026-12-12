@@ -11,6 +11,36 @@
 > switch PHP first (8.4.24 and later run on PHP 8.5), then Saito.
 > `docs/update.md` on the `develop` branch has the steps.
 
+## [8.4.28] - 2026-12-12 "drehkreuz"
+
+**A security update for the 8.4.x line. Install it soon. No migration, no
+configuration change.**
+
+- ✓ Fixed: **The login throttle let the right password through, and with it
+  the second factor.** After ten failed logins from one client the forum
+  answers "too many failed login attempts" for fifteen minutes. A correct
+  password sent during that time got the same message — and a logged-in
+  session along with it. So the throttle never slowed down password
+  guessing, and an account protected by a code or a passkey could be entered
+  with the password alone: ten wrong attempts first, then the right one.
+  The page the updater shows while an update is being installed left the
+  same way open. The login form now only checks the name and the password;
+  nothing but a completed login creates a session. The throttle exists since
+  7.0.6; 8.5.3 and 8.4.27 are confirmed to be affected, and the versions
+  before them should be taken to be. No log entry tells such a login from an
+  ordinary one; if a member's password may be known to someone else, have
+  them change it.
+
+- ✓ Fixed: CakePHP 5.4.5 (from 5.4.3) closes three holes that reach code
+  Saito uses: a header could be injected into requests the webhook
+  dispatcher sends, a line break could get into the remaining mail headers,
+  and the value of a checkbox was not escaped.
+
+- ✓ Fixed: The packages behind passkeys and one-time codes are raised for 14
+  security advisories published in December: spomky-labs/pki-framework
+  1.6.4, spomky-labs/cbor-php 3.5.0 and spomky-labs/otphp 11.6.0;
+  symfony/serializer 8.1.12 for two more.
+
 ## [8.4.27] - 2026-11-19 "geduldsfaden"
 
 **A security update for the 8.4.x line. No migration, no configuration
