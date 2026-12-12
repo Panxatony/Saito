@@ -56,6 +56,12 @@ class Mlf2PasswordHasher extends AbstractPasswordHasher
     public function check($password, string $hash): bool
     {
         $out = false;
+        // 40 hex digits of sha1 and 10 of salt, nothing else. Without this a
+        // stored value of 40 characters has an empty salt and is checked as a
+        // plain unsalted sha1 — the format the login chain says it refuses.
+        if (preg_match('/\A[0-9a-f]{50}\z/i', $hash) !== 1) {
+            return false;
+        }
         // compare to includes/functions.inc.php is_pw_correct() mlf 2.3
         $saltedHash = substr($hash, 0, 40);
         $salt = substr($hash, 40, 10);

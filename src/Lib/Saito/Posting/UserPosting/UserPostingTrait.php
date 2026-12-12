@@ -56,7 +56,13 @@ trait UserPostingTrait
         if ($this->isLocked()) {
             return 'locked';
         }
-        $permission = $this->_CurrentUser->getCategories()->permission('answer', $this->get('category'));
+        $categories = $this->_CurrentUser->getCategories();
+        // Reading comes first. The levels of a category are set one by one,
+        // and one that only moderators may read can still say "members may
+        // answer" — which let a member reply to what they could not see, and
+        // showed them its subject on the way.
+        $permission = $categories->permission('read', $this->get('category'))
+            && $categories->permission('answer', $this->get('category'));
 
         return !$permission;
     }
@@ -98,6 +104,11 @@ trait UserPostingTrait
     protected function _isEditingAllowed(BasicPostingInterface $posting, CurrentUserInterface $User)
     {
         if ($User->isLoggedIn() !== true) {
+            return false;
+        }
+
+        // Nobody edits what they may not read, moderators included.
+        if (!$User->getCategories()->permission('read', $posting->get('category_id'))) {
             return false;
         }
 

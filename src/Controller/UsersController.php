@@ -124,9 +124,12 @@ class UsersController extends AppController
 
         $data = $this->request->getData();
         if (empty($data['username'])) {
-            $logout = $this->_logoutAndComeHereAgain();
-            if ($logout) {
-                return $logout;
+            // Somebody who is signed in has no use for the form. This used to
+            // sign them out — on a GET, so `[img]/login[/img]` in a posting
+            // signed out every reader who scrolled past it and took their
+            // trusted second-factor device with it, as /logout once did.
+            if ($this->CurrentUser->isLoggedIn()) {
+                return $this->redirect('/');
             }
 
             /// Show form to user.
@@ -144,8 +147,11 @@ class UsersController extends AppController
         // burned through its failed-attempt budget for the current window,
         // before even trying to authenticate.
         if ($this->_isLoginThrottled()) {
+            // Without the name that was typed: people type their password
+            // into the name field often enough that the line below, for a
+            // failed login, leaves it out for the same reason.
             (new ForbiddenLogger())->write(
-                "Throttled login for user: {$data['username']}",
+                'Throttled login',
                 ['msgs' => [__('user.authe.throttled')]],
             );
             $this->setRequest($this->getRequest()->withData('password', ''));
@@ -445,6 +451,8 @@ class UsersController extends AppController
             is_string($redirect)
             && str_starts_with($redirect, '/')
             && !str_starts_with($redirect, '//')
+            // a browser reads `/\host` as `//host`
+            && !str_contains($redirect, '\\')
         ) {
             return $this->redirect($redirect);
         }
@@ -812,11 +820,16 @@ class UsersController extends AppController
      * FormProtection stays consistent. Alpine enables the submit once TOS is
      * accepted (the SPA does this in register()).
      *
-     * @return void
+     * @return \Cake\Http\Response|null
      */
-    public function htmxRegister(): void
+    public function htmxRegister(): ?Response
     {
-        $this->AuthUser->logout();
+        // A member has an account already. Signing them out here, as this
+        // used to, was the same trap as on the login form: a GET that ends a
+        // session, reachable from an image tag.
+        if ($this->CurrentUser->isLoggedIn()) {
+            return $this->redirect('/');
+        }
         $tosRequired = Configure::read('Saito.Settings.tos_enabled');
         $this->set(compact('tosRequired'));
         $this->set('user', $this->Users->newEmptyEntity());
@@ -835,13 +848,13 @@ class UsersController extends AppController
         if (!$this->request->is('post')) {
             $session->write('Register.formLoadTime', time());
 
-            return;
+            return null;
         }
 
         if ($this->isRegisterThrottled()) {
             $this->Flash->set(__('user.authe.throttled'), ['element' => 'error']);
 
-            return;
+            return null;
         }
 
         $data = $this->request->getData();
@@ -849,7 +862,7 @@ class UsersController extends AppController
         // Bot protection: honeypot empty + form open ≥ 5s (same as register()).
         $formLoadTime = (int)$session->read('Register.formLoadTime');
         if (!empty($data['url']) || $formLoadTime === 0 || (time() - $formLoadTime) < 5) {
-            return;
+            return null;
         }
         $session->delete('Register.formLoadTime');
 
@@ -857,7 +870,7 @@ class UsersController extends AppController
             $data['tos_confirm'] = true;
         }
         if (empty($data['tos_confirm'])) {
-            return;
+            return null;
         }
 
         $user = $this->Users->register($data);
@@ -882,13 +895,13 @@ class UsersController extends AppController
                 $this->notifyExistingAccount((string)$data['user_email']);
                 $this->set('status', 'success');
 
-                return;
+                return null;
             }
 
             $user->set('tos_confirm', false);
             $this->set('user', $user);
 
-            return;
+            return null;
         }
 
         try {
@@ -903,10 +916,12 @@ class UsersController extends AppController
             (new ExceptionLogger())->write('Registering email confirmation failed', ['e' => $e]);
             $this->set('status', 'fail: email');
 
-            return;
+            return null;
         }
 
         $this->set('status', 'success');
+
+        return null;
     }
 
     /**
@@ -2223,20 +2238,5 @@ class UsersController extends AppController
         }
 
         Stopwatch::stop('Users->beforeFilter()');
-    }
-
-    /**
-     * Logout user if logged in and create response to revisit logged out
-     *
-     * @return \Cake\Http\Response|null
-     */
-    protected function _logoutAndComeHereAgain(): ?Response
-    {
-        if (!$this->CurrentUser->isLoggedIn()) {
-            return null;
-        }
-        $this->AuthUser->logout();
-
-        return $this->redirect($this->getRequest()->getRequestTarget());
     }
 }

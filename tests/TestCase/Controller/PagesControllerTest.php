@@ -78,4 +78,17 @@ class PagesControllerTest extends IntegrationTestCase
         $this->assertResponseContains('§ 1 Geltungsbereich');
         $this->assertResponseContains('§ 6 Laufzeit');
     }
+
+
+    /**
+     * `/pages/../Users/htmx_edit` must not reach a template outside the pages.
+     *
+     * @return void
+     */
+    public function testAPathThatLeavesThePagesIsNotFound()
+    {
+        $this->expectException(\Cake\Http\Exception\NotFoundException::class);
+
+        $this->get('/pages/%2e%2e/Users/htmx_edit');
+    }
 }

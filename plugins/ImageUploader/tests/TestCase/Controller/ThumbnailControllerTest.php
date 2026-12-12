@@ -164,4 +164,36 @@ class ThumbnailControllerTest extends IntegrationTestCase
         $this->expectException(SaitoForbiddenException::class);
         $this->get('/api/v2/uploads/thumb/1');
     }
+
+
+    /**
+     * The fingerprint in the address is checked before anything is read.
+     *
+     * It was checked last: walking the ids without it had every upload
+     * decoded, scaled and cached before the request was refused.
+     *
+     * @return void
+     */
+    public function testWithoutTheFingerprintNothingIsReadOrCached()
+    {
+        $Uploads = TableRegistry::getTableLocator()->get('ImageUploader.Uploads');
+        $upload = $Uploads->get(1);
+        $filePath = Configure::read('Saito.Settings.uploadDirectory') . $upload->get('name');
+        file_put_contents($filePath, (new SimpleImage())->fromNew(500, 500, 'blue')->toString($upload->get('type')));
+
+        ImageUploaderPlugin::configureCache();
+        $cacheKey = Configure::read('Saito.Settings.uploader')->getCacheKey();
+        Cache::clear($cacheKey);
+
+        try {
+            $this->get('/api/v2/uploads/thumb/1?h=wrong');
+            $this->fail('the request was not refused');
+        } catch (SaitoForbiddenException $e) {
+            $this->assertNull(Cache::read('1', $cacheKey));
+        } finally {
+            if (file_exists($filePath)) {
+                unlink($filePath);
+            }
+        }
+    }
 }

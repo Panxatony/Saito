@@ -58,6 +58,12 @@ class PagesController extends AppController
         if (!$count) {
             return $this->redirect('/');
         }
+        // As in the stock CakePHP controller: `/pages/../Users/htmx_edit`
+        // would otherwise ask for any template of the application, without
+        // its controller.
+        if (in_array('..', $path, true) || in_array('.', $path, true)) {
+            throw new NotFoundException();
+        }
         $page = $subpage = null;
 
         if (!empty($path[0])) {

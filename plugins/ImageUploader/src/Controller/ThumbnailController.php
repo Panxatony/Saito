@@ -38,7 +38,25 @@ class ThumbnailController extends Controller
     {
         $id = (int)$this->request->getParam('id');
 
+        $hash = (string)$this->request->getQuery('h');
+        $cacheConfig = Configure::read('Saito.Settings.uploader')->getCacheKey();
+
         try {
+            // The address carries a fingerprint of the upload, and it is
+            // checked before anything is read from disk. It used to be checked
+            // last: without it, anybody could walk the ids and have every
+            // upload decoded, scaled and written to the cache — videos and
+            // audio as a full copy — and a file too large to decode could be
+            // decoded again with every request.
+            if (Cache::read((string)$id, $cacheConfig) === null) {
+                $document = $this->fetchTable('ImageUploader.Uploads')->get($id);
+                if (!hash_equals((string)$document->get('hash'), $hash)) {
+                    throw new SaitoForbiddenException(
+                        "Attempt to access image-thumbnail $id."
+                    );
+                }
+            }
+
             ['hash' => $fingerprint, 'type' => $type, 'raw' => $raw] = Cache::remember(
                 (string)$id,
                 function () use ($id) {
@@ -91,15 +109,14 @@ class ThumbnailController extends Controller
 
                     return compact('hash', 'raw', 'type');
                 },
-                Configure::read('Saito.Settings.uploader')->getCacheKey()
+                $cacheConfig
             );
         } catch (NotFoundException $e) {
             // File missing on disk (e.g. after server migration) — return 404 silently
             return $this->response->withStatus(404);
         }
 
-        $hash = (string)$this->request->getQuery('h');
-        if ($hash !== $fingerprint) {
+        if (!hash_equals((string)$fingerprint, $hash)) {
             throw new SaitoForbiddenException(
                 "Attempt to access image-thumbnail $id."
             );

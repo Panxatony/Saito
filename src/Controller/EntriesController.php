@@ -979,6 +979,9 @@ class EntriesController extends AppController
         $this->set('replySubject', $this->replySubject((string)$parent->get('subject')));
 
         if ($parentPosting->isAnsweringForbidden()) {
+            // Not the subject of a posting that may not be answered — it may
+            // be one the member cannot read either.
+            $this->set('replySubject', '');
             $this->set('forbidden', true);
             $this->viewBuilder()->setTemplate('htmx_reply_form');
 
@@ -1083,8 +1086,9 @@ class EntriesController extends AppController
         $posting = $this->Entries->get($id);
 
         $action = $posting->isRoot() ? 'thread' : 'answer';
-        $allowed = $this->CurrentUser->getCategories()
-            ->permission($action, $posting->get('category_id'));
+        $categories = $this->CurrentUser->getCategories();
+        $allowed = $categories->permission('read', $posting->get('category_id'))
+            && $categories->permission($action, $posting->get('category_id'));
         if (!$allowed) {
             throw new SaitoForbiddenException();
         }
