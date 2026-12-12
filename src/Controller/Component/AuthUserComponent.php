@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Component;
 
+use App\Auth\CredentialsFormAuthenticator;
 use App\Controller\AppController;
 use App\Model\Entity\User;
 use App\Model\Table\TwoFactorCredentialsTable;
@@ -147,6 +148,14 @@ class AuthUserComponent extends Component
         $user = $this->authenticate();
         if ($user === null) {
             $this->clearUnusableAuthCookie();
+        }
+        // A posted login form with the right password is not a login yet: the
+        // throttle and the second factor are still to come, and both are
+        // decided in the login action. Until login() says so, the request is
+        // a visitor's — otherwise the page that refuses the attempt would be
+        // rendered for the account it refuses.
+        if ($user !== null && $this->isFormAuth()) {
+            $user = null;
         }
         // Drop a session whose account password has changed since it began — a
         // password reset (or change) then logs out every *other* device the
@@ -689,6 +698,18 @@ class AuthUserComponent extends Component
         return $this->Authentication
             ->getAuthenticationService()
             ->getAuthenticationProvider() instanceof CookieAuthenticator;
+    }
+
+    /**
+     * Did the login form's credentials authenticate this request?
+     *
+     * @return bool
+     */
+    private function isFormAuth(): bool
+    {
+        return $this->Authentication
+            ->getAuthenticationService()
+            ->getAuthenticationProvider() instanceof CredentialsFormAuthenticator;
     }
 
     /**

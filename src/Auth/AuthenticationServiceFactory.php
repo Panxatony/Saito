@@ -150,9 +150,12 @@ class AuthenticationServiceFactory
                 ],
             ]
         );
+        // Not the stock form authenticator: ours never persists an identity on
+        // its own. See the class for why that matters.
         $service->loadAuthenticator(
-            'Authentication.Form',
+            'Form',
             [
+                'className' => CredentialsFormAuthenticator::class,
                 'identifier' => $passwordIdentifier,
                 'loginUrl' => Router::url(['_name' => 'login']),
             ]
