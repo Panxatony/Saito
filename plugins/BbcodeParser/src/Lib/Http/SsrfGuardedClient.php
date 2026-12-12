@@ -42,6 +42,15 @@ class SsrfGuardedClient implements ClientInterface
     /** @var int hard cap on redirect hops we will follow */
     private const MAX_REDIRECTS = 5;
 
+    /** @var int a response body larger than this is not a page worth previewing */
+    private const MAX_BODY_BYTES = 2097152;
+
+    /** @var int seconds one client may spend on all its requests together */
+    private const TIME_BUDGET = 20;
+
+    /** @var float|null when this client made its first request */
+    private ?float $startedAt = null;
+
     private ResponseFactoryInterface $responseFactory;
 
     /**
@@ -115,6 +124,17 @@ class SsrfGuardedClient implements ClientInterface
 
         $headers = [];
         $body = '';
+        $tooLarge = false;
+
+        // One preview is several requests — the page, redirects, an oEmbed
+        // endpoint, images — and each had ten seconds of its own. The budget
+        // is for all of them together, so a server that answers slowly on
+        // every hop cannot hold the request for a minute.
+        $this->startedAt ??= microtime(true);
+        $remaining = (int)ceil(self::TIME_BUDGET - (microtime(true) - $this->startedAt));
+        if ($remaining <= 0) {
+            return [0, [], ''];
+        }
 
         $connection = curl_init((string)$uri);
         curl_setopt_array($connection, [
@@ -125,8 +145,8 @@ class SsrfGuardedClient implements ClientInterface
             CURLOPT_MAXREDIRS => 0,
             CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-            CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT => 10,
+            CURLOPT_CONNECTTIMEOUT => min(10, $remaining),
+            CURLOPT_TIMEOUT => min(10, $remaining),
             CURLOPT_ENCODING => '',
             CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
             CURLOPT_USERAGENT => $request->getHeaderLine('User-Agent') ?: 'Embed PHP library',
@@ -143,7 +163,15 @@ class SsrfGuardedClient implements ClientInterface
 
                 return strlen($line);
             },
-            CURLOPT_WRITEFUNCTION => function ($ch, string $chunk) use (&$body): int {
+            CURLOPT_WRITEFUNCTION => function ($ch, string $chunk) use (&$body, &$tooLarge): int {
+                // Counted after decoding: curl hands over what gzip unpacked,
+                // so a small compressed answer that unpacks to gigabytes stops
+                // here too. Returning a different length aborts the transfer.
+                if (strlen($body) + strlen($chunk) > self::MAX_BODY_BYTES) {
+                    $tooLarge = true;
+
+                    return 0;
+                }
                 $body .= $chunk;
 
                 return strlen($chunk);
@@ -160,6 +188,9 @@ class SsrfGuardedClient implements ClientInterface
         }
 
         curl_exec($connection);
+        if ($tooLarge) {
+            return [0, [], ''];
+        }
         $status = (int)curl_getinfo($connection, CURLINFO_RESPONSE_CODE);
         // Where curl actually connected. CURLOPT_RESOLVE pins the host as
         // Laminas parsed it; should curl read the URL's host differently

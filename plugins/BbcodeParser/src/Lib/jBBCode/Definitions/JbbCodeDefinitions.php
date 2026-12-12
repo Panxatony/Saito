@@ -67,7 +67,26 @@ class EmailWithAttributes extends Email
 class Embed extends CodeDefinition
 //@codingStandardsIgnoreEnd
 {
+    use UrlParserTrait;
+
     protected $_sTagName = 'embed';
+
+    /** @var int pages fetched for previews while answering one request, at most */
+    public const MAX_FETCHES_PER_REQUEST = 5;
+
+    /** @var int pages fetched for previews so far in this request */
+    private static int $fetches = 0;
+
+    /**
+     * Start the fetch budget afresh. A request starts with a fresh process
+     * state anyway; this is for long-running processes and for tests.
+     *
+     * @return void
+     */
+    public static function resetFetchBudget(): void
+    {
+        self::$fetches = 0;
+    }
 
     protected $_sParseContent = false;
 
@@ -141,10 +160,22 @@ class Embed extends CodeDefinition
             return $embed;
         };
 
-        $callable = \Closure::fromCallable($loader);
-
         $uid = 'embed-' . md5($url); // DOM id for the embed, not password hashing skipcq: PHP-A1004
-        $info = Cache::remember($uid, $callable, 'bbcodeParserEmbed');
+        $info = Cache::read($uid, 'bbcodeParserEmbed');
+        if ($info === null) {
+            // A page is fetched while the posting is being rendered, and the
+            // request waits for it. Without a bound, one text with a few
+            // thousand [embed] tags pointing at a slow server kept a PHP
+            // worker busy for hours, and a dozen previews of it kept all of
+            // them busy. What is over the budget is shown as a link and not
+            // cached, so a later request fetches it.
+            if (self::$fetches >= self::MAX_FETCHES_PER_REQUEST) {
+                return $this->_notEmbedded($url);
+            }
+            self::$fetches++;
+            $info = $loader();
+            Cache::write($uid, $info, 'bbcodeParserEmbed');
+        }
 
         return $this->Html->div('js-embed', '', ['id' => $uid, 'data-embed' => json_encode($info)]);
     }
@@ -160,6 +191,13 @@ class Embed extends CodeDefinition
     private function _notEmbedded(string $url): string
     {
         if (!$this->_sOptions->get('autolink')) {
+            return $url;
+        }
+        // The link is an href like any other, so it gets the scheme check
+        // [url] and [img] make. Without it `[embed]javascript:…[/embed]` came
+        // out as a link that runs script on click whenever embedding was
+        // switched off or the host was not on the allowlist.
+        if (!$this->_hasSafeUrlScheme($url)) {
             return $url;
         }
 
@@ -351,8 +389,24 @@ eof;
             return true;
         }
 
+        // PHP and the browser have to agree on which host this is, and for
+        // two shapes they do not. A browser reads `\` as `/`, so in
+        // `https://evil.example\@www.youtube.com/` it loads evil.example
+        // where parse_url() sees youtube.com; and a name in front of an `@`
+        // is there to be mistaken for the host. Neither occurs in an address
+        // somebody copied from a video site.
+        $raw = html_entity_decode((string)$url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $ambiguous = str_contains($raw, '\\')
+            || preg_match('#^[a-z][a-z0-9+.\-]*://[^/?\#]*@#i', $raw) === 1;
+
         $host = DomainParser::domain($url);
-        if ($host && isset($allowedDomains[$host])) {
+        // An entry with a dot names the whole domain (`youtube.com`); one
+        // without is the older form and matches that name under any ending.
+        $domain = DomainParser::domainAndTld($url);
+        if (
+            !$ambiguous
+            && (($host && isset($allowedDomains[$host])) || ($domain && isset($allowedDomains[$domain])))
+        ) {
             return true;
         }
 

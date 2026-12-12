@@ -256,6 +256,30 @@ class Parser
 
         try {
             $this->_Parser->parse($string);
+
+            $this->_Parser->accept(
+                new Visitors\JbbCodeNl2BrVisitor($this->_Helper, $this->_cSettings)
+            );
+            if ($this->_cSettings->get('autolink')) {
+                $this->_Parser->accept(
+                    new Visitors\JbbCodeAutolinkVisitor($this->_Helper, $this->_cSettings)
+                );
+            }
+            if ($this->_cSettings->get('smilies')) {
+                $this->_Parser->accept(
+                    new Visitors\JbbCodeSmileyVisitor($this->_Helper, $this->_cSettings)
+                );
+            }
+
+            switch ($options['return']) {
+                case 'text':
+                    $html = $this->_Parser->getAsText();
+                    break;
+                default:
+                    $html = $this->_Parser->getAsHTML();
+            }
+
+            return $this->_Postprocessors->process($html);
         } catch (\Throwable $e) {
             // jbbcode's option reader loses a value in one state (an option
             // after the first one that starts with `javascript:`), and the
@@ -264,36 +288,15 @@ class Parser
             // time, so one such posting took down every page that showed it,
             // a signature every thread its author had posted in. Show the
             // text as it was typed instead, escaped.
+            //
+            // The visitors and the rendering sit inside the same net: they
+            // run regular expressions over the author's text, and one that
+            // gives up (a JIT stack limit on a 32 KB run of dots is enough)
+            // must cost that posting its formatting, not the page.
             Log::warning(sprintf('BBCode parser gave up (%s): %s', $e::class, $e->getMessage()));
 
             return nl2br(h($original));
         }
-
-        $this->_Parser->accept(
-            new Visitors\JbbCodeNl2BrVisitor($this->_Helper, $this->_cSettings)
-        );
-        if ($this->_cSettings->get('autolink')) {
-            $this->_Parser->accept(
-                new Visitors\JbbCodeAutolinkVisitor($this->_Helper, $this->_cSettings)
-            );
-        }
-        if ($this->_cSettings->get('smilies')) {
-            $this->_Parser->accept(
-                new Visitors\JbbCodeSmileyVisitor($this->_Helper, $this->_cSettings)
-            );
-        }
-
-        switch ($options['return']) {
-            case 'text':
-                $html = $this->_Parser->getAsText();
-                break;
-            default:
-                $html = $this->_Parser->getAsHTML();
-        }
-
-        $html = $this->_Postprocessors->process($html);
-
-        return $html;
     }
 
     /**
