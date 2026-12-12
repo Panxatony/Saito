@@ -1814,6 +1814,133 @@ EOF;
         $this->assertEquals($result, $expected);
     }
 
+    /**
+     * A text PCRE gives up on must cost the posting a link, not the page.
+     *
+     * ` a@a.a.a…` with 16,000 labels exhausts the JIT stack of the e-mail
+     * autolink expression; preg_replace_callback() then returns null, and
+     * passing that on was a TypeError wherever the posting was shown.
+     *
+     * @return void
+     */
+    public function testATextTheAutolinkExpressionGivesUpOnIsStillShown()
+    {
+        $this->MarkupSettings->setSingle('autolink', true);
+        $input = ' a@a' . str_repeat('.a', 16000);
+
+        $result = $this->_Parser->parse($input);
+
+        $this->assertStringContainsString('a@a.a.a', $result);
+    }
+
+    /**
+     * The link shown in place of a preview is an href, so `javascript:` has
+     * no business in it.
+     *
+     * @return void
+     */
+    public function testEmbedFallbackLinkRefusesAScriptAddress()
+    {
+        $this->MarkupSettings->setSingle('autolink', true);
+        $this->MarkupSettings->setSingle('content_embed_active', false);
+
+        $result = $this->_Parser->parse('[embed]javascript:alert(document.domain)[/embed]');
+
+        $this->assertStringNotContainsString('href=', $result);
+        $this->assertStringContainsString('javascript:alert(document.domain)', $result);
+    }
+
+    /**
+     * Pages are fetched while the posting is rendered. One request fetches a
+     * handful; what is over the budget is a link, and is not cached as one.
+     *
+     * The addresses are loopback ones, which the SSRF guard refuses before
+     * anything is resolved or connected — the budget counts them all the same.
+     *
+     * @return void
+     */
+    public function testEmbedFetchesAreBoundedPerRequest()
+    {
+        $this->MarkupSettings->setSingle('autolink', true);
+        $max = \Plugin\BbcodeParser\src\Lib\jBBCode\Definitions\Embed::MAX_FETCHES_PER_REQUEST;
+        // A name of its own each run: previews are cached for a month, in a
+        // file cache that outlives the test.
+        $run = bin2hex(random_bytes(4));
+        $input = '';
+        for ($i = 0; $i < $max + 3; $i++) {
+            $input .= "[embed]http://127.0.0.1/budget-{$run}-{$i}[/embed]\n";
+        }
+
+        $result = $this->_Parser->parse($input);
+
+        $this->assertSame($max, substr_count($result, 'class="js-embed"'));
+        $this->assertSame(3, substr_count($result, '<a href="http://127.0.0.1/budget-'));
+
+        // A later request has a budget of its own and picks up the rest.
+        \Plugin\BbcodeParser\src\Lib\jBBCode\Definitions\Embed::resetFetchBudget();
+        $result = $this->_Parser->parse($input);
+        $this->assertSame($max + 3, substr_count($result, 'class="js-embed"'));
+    }
+
+    /**
+     * The highlighter turns `{:name: text :}` into a span with that class, in
+     * every language. The forum's scripts act on classes, so the author must
+     * not get to choose one.
+     *
+     * @return void
+     */
+    public function testCodeBlockDoesNotLetTheAuthorChooseAClass()
+    {
+        foreach (['', '=php', '=text'] as $language) {
+            $result = $this->_Parser->parse(
+                "[code{$language}]{:js-btn-toggle-locked: Click :} {:island-modal-backdrop: x :}[/code]"
+            );
+
+            $this->assertStringNotContainsString('class="js-btn-toggle-locked"', $result, $language);
+            $this->assertStringNotContainsString('class="island-modal-backdrop"', $result, $language);
+            // …and nothing of what was typed is lost or left behind.
+            $this->assertStringContainsString('{:js-btn-toggle-locked: Click :}', strip_tags($result), $language);
+            $this->assertStringNotContainsString("\u{E000}", $result, $language);
+        }
+    }
+
+    /**
+     * Two shapes of address PHP and the browser read differently, and the
+     * domain list in its exact form.
+     *
+     * @return void
+     */
+    public function testIframeHostCannotBeDisguised()
+    {
+        $this->MarkupSettings->setSingle('video_domains_allowed', 'youtube | vimeo');
+        $disguised = [
+            // a browser reads the backslash as a slash and loads evil.example
+            '[iframe src=https://evil.example\@www.youtube.com/x][/iframe]',
+            // a name in front of the @
+            '[iframe src=https://www.youtube.com@evil.example/x][/iframe]',
+            '[iframe src=https://evil.example@www.youtube.com/x][/iframe]',
+        ];
+        foreach ($disguised as $input) {
+            $result = $this->_Parser->parse($input);
+            $this->assertStringNotContainsString('<iframe', $result, $input);
+        }
+    }
+
+    /**
+     * An entry with a dot names the whole domain, ending included. (An entry
+     * without one is the older form and matches the name under any ending.)
+     *
+     * @return void
+     */
+    public function testIframeDomainListTakesWholeDomains()
+    {
+        $this->MarkupSettings->setSingle('video_domains_allowed', 'youtube.com | vimeo.com');
+        $result = $this->_Parser->parse('[iframe src=https://www.youtube.com/embed/x][/iframe]');
+        $this->assertStringContainsString('<iframe', $result);
+        $result = $this->_Parser->parse('[iframe src=https://youtube.icu/embed/x][/iframe]');
+        $this->assertStringNotContainsString('<iframe', $result);
+    }
+
     public function testEmbedNoReplacement()
     {
         $input = '[embed]http://no.provider/unreplaced[/embed]';
@@ -2011,6 +2138,7 @@ EOF;
         Configure::write('Saito.Settings.autolink', $this->autolink);
 
         Cache::clear();
+        \Plugin\BbcodeParser\src\Lib\jBBCode\Definitions\Embed::resetFetchBudget();
         $this->_Parser = null;
     }
 }

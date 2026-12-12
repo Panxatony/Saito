@@ -158,14 +158,14 @@ class JbbCodeAutolinkVisitor extends JbbCodeTextVisitor
         // The scheme is followed by a single run of non-terminator characters;
         // the previous ".*?[^…]*" combination could backtrack catastrophically
         // (ReDoS) on long crafted lines.
-        $string = preg_replace_callback(
+        $string = $this->replace(
             "#(?<=^|[\n (])(?P<element>[\w]+://[^ \"\n\r\t<]*)#is",
             $replace,
             $string
         );
 
         //# autolink without http://, i.e. www.foo.bar/baz
-        $string = preg_replace_callback(
+        $string = $this->replace(
             "#(?P<prefix>^|[\n (])(?P<element>(www|ftp)\.[\w\-]+\.[\w\-.\~]+(?:/[^ \"\t\n\r<]*)?)#is",
             $replace,
             $string
@@ -175,7 +175,7 @@ class JbbCodeAutolinkVisitor extends JbbCodeTextVisitor
         // Domain is label(.label)+ with a mandatory dot before each following
         // label; the previous "([\w\-\.]+\.)*" nested quantifier over a class
         // containing "." could backtrack catastrophically (ReDoS).
-        $string = preg_replace_callback(
+        $string = $this->replace(
             "#(?<=^|[\n ])(?P<content>([a-z0-9&\-_.]+?)@([\w\-]+(?:\.[\w\-]+)+))#i",
             function ($matches) {
                 return $this->_email($matches['content']);
@@ -187,6 +187,25 @@ class JbbCodeAutolinkVisitor extends JbbCodeTextVisitor
     }
 
     /**
+     * preg_replace_callback() that keeps the text when the expression gives up.
+     *
+     * PCRE returns null instead of a string when it runs out of stack or hits
+     * its backtrack limit, and a long enough run of the right characters gets
+     * it there: ` a@a.a.a…` with 16,000 labels exhausts the JIT stack. Passing
+     * that null on was a TypeError in every page that showed the posting. An
+     * unlinked address is the right price for such a text.
+     *
+     * @param string $pattern the expression
+     * @param callable $callback the replacement
+     * @param string $string the text
+     * @return string the text, replaced where the expression matched
+     */
+    private function replace(string $pattern, callable $callback, string $string): string
+    {
+        return preg_replace_callback($pattern, $callback, $string) ?? $string;
+    }
+
+    /**
      * Links #<posting-ID> to that posting.
      *
      * @param string $string Text to be parsed for #<id>.
@@ -195,7 +214,7 @@ class JbbCodeAutolinkVisitor extends JbbCodeTextVisitor
     protected function hashLink(string $string): string
     {
         $baseUrl = $this->_sOptions->get('webroot') . $this->_sOptions->get('hashBaseUrl');
-        $string = preg_replace_callback(
+        $string = $this->replace(
             '/(?<=\s|^|]|\()(?<tag>#)(?<element>\d+)(?!\w)/',
             function (array $m) use ($baseUrl): string {
                 $hash = $m['element'];

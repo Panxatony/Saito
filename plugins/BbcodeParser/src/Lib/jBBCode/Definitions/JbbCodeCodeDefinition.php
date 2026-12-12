@@ -24,6 +24,9 @@ class CodeWithoutAttributes extends CodeDefinition
     /** @var Highlighter|null shared highlighter (reused across code blocks) */
     private static ?Highlighter $highlighter = null;
 
+    /** @var string U+E000, a private-use character no code contains */
+    private const GUARD = "\u{E000}";
+
     /**
      * {@inheritDoc}
      */
@@ -72,7 +75,18 @@ class CodeWithoutAttributes extends CodeDefinition
         // parse() now HTML-escapes the sanitized content and falls back to
         // plain (escaped) text for an unknown language, so both the content and
         // the language token ($type) are safe to pass through.
-        $highlighted = self::$highlighter->parse($content, $type);
+        // The highlighter has a markup of its own in every language, plain
+        // text included: `{:name: text :}` becomes `<span class="name">`. The
+        // class is the author's choice, and the forum's scripts and styles
+        // act on classes — a span classed like the "lock thread" button
+        // locked the thread for the moderator who clicked it, one classed
+        // like a modal backdrop covered the page. Keep `{` and `:` apart with
+        // a private-use character while the highlighter looks, and take it
+        // out again afterwards, so the text is shown as it was typed.
+        $content = str_replace(self::GUARD, '', $content);
+        $content = str_replace('{:', '{' . self::GUARD . ':', $content);
+
+        $highlighted = str_replace(self::GUARD, '', self::$highlighter->parse($content, $type));
 
         // The "geshi-wrapper" class is legacy but retained: the themes still
         // style it (padding), so keeping it avoids a full theme SCSS rebuild.
