@@ -11,6 +11,19 @@
 > switch PHP first (8.4.24 and later run on PHP 8.5), then Saito.
 > `docs/update.md` on the `develop` branch has the steps.
 
+## [8.4.29] - 2026-12-12 "drehkreuz"
+
+**A security update for the 8.4.x line. Install it soon. No migration, no
+configuration change.**
+
+8.4.28 was tagged but never published: its package build stopped at the
+check for known vulnerabilities in dependencies. This release is 8.4.28 with
+that dependency raised. Everything listed under 8.4.28 below is in it.
+
+- ✓ Fixed: league/commonmark 2.10.12 (from 2.10.7) closes three ways to make
+  rendering a text take very long. Saito uses the library for its help
+  pages only, which a visitor cannot write.
+
 ## [8.4.28] - 2026-12-12 "drehkreuz"
 
 **A security update for the 8.4.x line. Install it soon. No migration, no

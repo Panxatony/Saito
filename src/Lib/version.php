@@ -13,7 +13,7 @@ declare(strict_types=1);
 $config = [
     'Saito' =>
         [
-            'v' => '8.4.28',
+            'v' => '8.4.29',
             'saitoHomepage' => 'https://github.com/Panxatony/Saito',
         ],
 ];
