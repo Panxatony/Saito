@@ -172,6 +172,27 @@ class AppController extends Controller
     }
 
     /**
+     * Is this request one of the steps of signing in?
+     *
+     * The password form is one; for an account with a second factor the code
+     * form and the two passkey requests are the others. Nobody is signed in
+     * yet while they run, so a gate that only lets the password form through
+     * locks out exactly the administrators who protected their account.
+     *
+     * @return bool
+     */
+    private function isLoginStep(): bool
+    {
+        return $this->request->getParam('plugin') === null
+            && $this->request->getParam('controller') === 'Users'
+            && in_array(
+                $this->request->getParam('action'),
+                ['login', 'twoFactor', 'webauthnLoginOptions', 'webauthnLogin'],
+                true,
+            );
+    }
+
+    /**
      * Serves the "forum is closed" page instead of the request, for everyone
      * but an admin.
      *
@@ -185,7 +206,7 @@ class AppController extends Controller
     {
         $isClosed = Configure::read('Saito.Settings.forum_disabled')
             // Without this an admin could not sign in to reopen the forum.
-            && $this->request->getParam('action') !== 'login'
+            && !$this->isLoginStep()
             && !$this->CurrentUser->permission('saito.core.admin.backend');
 
         if (!$isClosed) {

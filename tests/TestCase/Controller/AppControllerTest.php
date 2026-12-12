@@ -124,4 +124,27 @@ class AppControllerTest extends IntegrationTestCase
         $this->get('/');
         $this->assertResponseNotContains('register_linkname');
     }
+
+
+    /**
+     * With the forum closed, an administrator has to be able to sign in to
+     * open it again — with a second factor too. The code form and the passkey
+     * requests are steps of that login and run before anybody is signed in.
+     *
+     * @return void
+     */
+    public function testForumDisabledLetsTheSecondLoginStepThrough()
+    {
+        Configure::write('Saito.Settings.forum_disabled', true);
+
+        // Without a pending login the code form sends back to the login form;
+        // what matters is that it is not answered with the "closed" page.
+        $this->get('/users/two-factor');
+
+        $this->assertNotSame(503, $this->_response->getStatusCode());
+
+        // Anything else still is.
+        $this->get('/users/htmx-users');
+        $this->assertResponseCode(503);
+    }
 }

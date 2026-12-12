@@ -1585,4 +1585,36 @@ class EntriesControllerTest extends IntegrationTestCase
 
         $this->assertSame(12, $written, 'a moderator was throttled');
     }
+
+    /**
+     * The levels of a category are set one by one. One that only moderators
+     * may read can still say "members may answer"; a member must not get to
+     * reply into it, nor learn the subject of what is in there.
+     *
+     * @return void
+     */
+    public function testNoReplyIntoACategoryTheMemberCannotRead()
+    {
+        $Categories = TableRegistry::getTableLocator()->get('Categories');
+        // readable by moderators, answerable by members
+        $Categories->updateAll(['accession' => 2, 'accession_new_posting' => 1], ['id' => 2]);
+        // The category list is memoised per process and in the cache.
+        \Cake\Cache\Cache::clear('default');
+        (new \ReflectionProperty(\App\Model\Table\CategoriesTable::class, '__rememberStatic'))->setValue(null, []);
+        try {
+            $this->_loginUser(3);
+            $this->get('/entries/htmx-reply/1');
+
+            $this->assertTrue($this->viewVariable('forbidden'));
+            $this->assertResponseNotContains('First_Subject');
+
+            $this->mockSecurity();
+            $before = $this->Table->find()->count();
+            $this->post('/entries/htmx-reply/1', ['subject' => 'hinein', 'text' => 'ungesehen']);
+            $this->assertSame($before, $this->Table->find()->count());
+        } finally {
+            \Cake\Cache\Cache::clear('default');
+            (new \ReflectionProperty(\App\Model\Table\CategoriesTable::class, '__rememberStatic'))->setValue(null, []);
+        }
+    }
 }

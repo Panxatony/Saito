@@ -11,8 +11,9 @@ $this->Breadcrumbs->add(__('PHP Info'), false);
 
 echo $this->Html->tag('h1', __('PHP Info'));
 
+// Not everything: see AdminsController::PHPINFO_SECTIONS for what is left out.
 ob_start();
-phpinfo();
+phpinfo($sections);
 $info = ob_get_clean();
 if (preg_match('/\<body\>(?P<body>.*)\<\/body\>/is', $info, $matches)) {
     $body = $matches['body'];

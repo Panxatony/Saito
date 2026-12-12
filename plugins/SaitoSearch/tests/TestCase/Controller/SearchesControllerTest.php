@@ -137,4 +137,17 @@ class SearchesControllerTest extends IntegrationTestCase
         $this->assertResponseOk();
         $this->assertNull($this->viewVariable('results'));
     }
+
+
+    /**
+     * `?searchTerm[]=x` is an array, not a search — and not a 500 either.
+     *
+     * @return void
+     */
+    public function testASearchTermThatIsNotAStringIsNoSearch()
+    {
+        $this->get('/searches/htmx-simple?searchTerm[]=x&order[]=rank');
+
+        $this->assertResponseOk();
+    }
 }
