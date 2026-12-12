@@ -36,13 +36,14 @@ const processor = postcss([
     // Target browsers come from package.json's `browserslist`, which cssnano
     // reads too — autoprefixer dropped its inline `browsers` option in v10.
     autoprefixer(),
-    cssnano({
-        // Keyframe names are referenced by string, so cssnano must not rename or
-        // drop them — the same guard the grunt task carried.
-        // @see https://github.com/ben-eb/cssnano/issues/247
-        reduceIdents: { keyframes: false },
-        discardUnused: { keyframes: false },
-    }),
+    // The default preset. Keyframe names are referenced by string, so nothing
+    // may rename or drop them: the two plugins that would (`reduceIdents`,
+    // `discardUnused`) are in the advanced preset only — never switch to that
+    // one without turning both off for keyframes. cssnano 10 rejects options
+    // for plugins the running preset does not have, so the guard the grunt
+    // task carried for them cannot be written here any more; under cssnano 9
+    // it changed no byte of the output.
+    cssnano(),
 ]);
 
 (async () => {

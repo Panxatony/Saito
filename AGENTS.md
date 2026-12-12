@@ -13,7 +13,7 @@ done, and the mistakes that have already been made once.
   locations, incident history) are in `AGENTS.local.md`, which is deliberately
   *not* committed — this repository is public. If it is missing on your
   machine, you do not have operations access; ask the maintainer.
-- **As of:** 2026-11-20 (Saito 8.5.3 released; deployed: see `AGENTS.local.md`).
+- **As of:** 2026-12-12 (Saito 8.5.4 released; deployed: see `AGENTS.local.md`).
 
 If this file and the actual state of the repository or a system disagree, the
 actual state wins — check, do not assume, and correct this file.
@@ -224,7 +224,8 @@ locally — check `git merge-base --is-ancestor`.
 
 Saito 8.5.x requires PHP 8.5. Installations that cannot move yet stay on
 8.4.x, which receives **security fixes and critical bugs only, until
-2027-06-30** (announce the end in the CHANGELOG beforehand). The branch was
+2027-06-30**. The end is announced in a notice at the top of the CHANGELOG on
+both branches; remove it from `develop` once the line has ended. The branch was
 cut from the tag 8.4.24.
 
 1. Fix on `develop` first, with its test. Then
@@ -306,13 +307,16 @@ records what production runs, it moves on deploy, not on tag. Pre-releases
 - jBBCode 1.4.2, the tokeniser of the posting parser, is vendored in
   `lib/JBBCode` since 2026-11-19 (#98) — no upstream exists. Fix defects
   there; do not modernise it. `plugins/BbcodeParser/tests` pins its behaviour.
+  DeepSource lists about 22 style findings in it (the `lib/` exclusion in
+  `.deepsource.toml` does not take); they stay, by the maintainer's decision
+  of 2026-11-22 — no `skipcq` marks in the vendored files.
 - Font Awesome 4.7.0 is vendored in `frontend/vendor/font-awesome` since
   2026-11-19 (#92) and is not edited. Icons of ours are `saito-icon-<name>`
   and listed in `LayoutHelper::OWN_ICONS`; nothing of ours carries `fa-` any
   more (`LayoutHelperTest` holds that for `_font-awesome-extend.scss`).
-- Passkey (WebAuthn) *registration* has no test that succeeds; a successful
-  *login* is covered by `WebauthnLoginTest`, which carries a software
-  authenticator (ES256) that a registration test could reuse.
+- Passkey (WebAuthn) ceremonies that succeed are tested with a software
+  authenticator (ES256, `SoftwareAuthenticatorTrait`): registration in
+  `WebauthnRegistrationTest`, login in `WebauthnLoginTest`.
 - `cakephp/migrations` is on 5.x on `develop` since 2026-11-19 (`8.4.x` stays
   on 4.x). Saito pins the migration log to `phinxlog`
   (`Migrations.legacyTables`, `config/bootstrap.php`), so `migrations status`

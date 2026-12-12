@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Auth;
 
 use App\Auth\AuthenticationServiceFactory;
+use Authentication\Authenticator\StatelessInterface;
 use Cake\Http\ServerRequest;
 use Cake\Routing\Router;
 use Cake\TestSuite\TestCase;
@@ -68,6 +69,25 @@ class AuthenticationServiceFactoryTest extends TestCase
         $result = AuthenticationServiceFactory::buildApp()->authenticate($request);
 
         $this->assertTrue($result->isValid());
+    }
+
+    /**
+     * The middleware persists the identity of every successful authenticator
+     * that is not stateless, without asking the action. For the login form
+     * that would be a session before the throttle and the second factor have
+     * had their say — on any path that returns early, the updater's included.
+     *
+     * @return void
+     */
+    public function testTheLoginFormDoesNotPersistAnIdentityByItself(): void
+    {
+        $request = $this->loginRequest('', ['username' => 'Ulysses', 'password' => 'test']);
+
+        $service = AuthenticationServiceFactory::buildApp();
+        $result = $service->authenticate($request);
+
+        $this->assertTrue($result->isValid());
+        $this->assertInstanceOf(StatelessInterface::class, $service->getAuthenticationProvider());
     }
 
     public function testAWrongPasswordDoesNotAuthenticate(): void
