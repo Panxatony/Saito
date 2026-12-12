@@ -145,6 +145,41 @@ class TwoFactorLoginTest extends IntegrationTestCase
     }
 
     /**
+     * Nor does it when the client is throttled.
+     *
+     * The throttle branch of the login action returns before anything looks at
+     * the second factor. While the authentication middleware still persisted
+     * the form's identity on its own, that early return was a way in: ten
+     * wrong passwords from the same client, then the right one, and the
+     * session was logged in without a code.
+     *
+     * @return void
+     */
+    public function testAThrottledPasswordDoesNotLogInEither(): void
+    {
+        $this->enrol();
+        $this->mockSecurity();
+        for ($i = 0; $i < 10; $i++) {
+            $this->post('/login', ['username' => self::USERNAME, 'password' => 'wrong']);
+        }
+
+        $this->post('/login', [
+            'username' => self::USERNAME,
+            'password' => self::PASSWORD,
+            'remember_me' => '1',
+        ]);
+
+        $this->assertResponseContains('Too many failed login attempts');
+        $this->assertArrayNotHasKey('Auth', $_SESSION);
+        $this->assertNull($this->pendingMarker());
+        $this->assertCookieNotSet(Configure::read('Security.cookieAuthName'));
+
+        $this->session($_SESSION);
+        $this->get('/');
+        $this->assertFalse($this->_controller->CurrentUser->isLoggedIn());
+    }
+
+    /**
      * The remember-me cookie is minted by setIdentity(). If it appeared here it
      * would be a standing bypass of the factor that has not been proved yet.
      *

@@ -149,9 +149,12 @@ class AuthenticationServiceFactory
                 ],
             ]
         );
+        // Not the stock form authenticator: ours never persists an identity on
+        // its own. See the class for why that matters.
         $service->loadAuthenticator(
-            'Authentication.Form',
+            'Form',
             [
+                'className' => CredentialsFormAuthenticator::class,
                 'identifier' => $passwordIdentifier,
                 // The route, not the address it resolves to. authentication 4
                 // resolves `loginUrl` through the router itself, and the router

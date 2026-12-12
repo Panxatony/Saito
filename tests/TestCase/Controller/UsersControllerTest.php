@@ -152,6 +152,46 @@ class UsersControllerTest extends IntegrationTestCase
     }
 
     /**
+     * The throttle has to hold against the right password too.
+     *
+     * The form authenticator checks the credentials before the action runs,
+     * and the authentication middleware used to persist that identity by
+     * itself whenever the action returned without dropping it. The throttle
+     * branch returned exactly so: the page said "too many attempts" and the
+     * response carried a logged-in session. Guessing was never slowed down,
+     * and an account with a second factor was entered without it.
+     *
+     * @return void
+     */
+    public function testAThrottledLoginWithTheRightPasswordDoesNotLogIn()
+    {
+        Cache::clear('default');
+        try {
+            $this->mockSecurity();
+            for ($i = 0; $i < 10; $i++) {
+                $this->post('/login', ['username' => 'Ulysses', 'password' => 'wrong']);
+            }
+
+            $this->post('/login', ['username' => 'Ulysses', 'password' => 'test']);
+
+            $this->assertResponseContains('Too many failed login attempts');
+            // The refusal is rendered for a visitor, not for the account…
+            $this->assertFalse($this->_controller->CurrentUser->isLoggedIn());
+            // …no identity went into the session…
+            $this->assertArrayNotHasKey('Auth', $_SESSION);
+            // …and no remember-me cookie was handed out.
+            $this->assertCookieNotSet(Configure::read('Security.cookieAuthName'));
+
+            // What the browser now holds opens nothing.
+            $this->session($_SESSION);
+            $this->get('/');
+            $this->assertFalse($this->_controller->CurrentUser->isLoggedIn());
+        } finally {
+            Cache::clear('default');
+        }
+    }
+
+    /**
      * Registration sends a mail to whatever address was typed in, so the form
      * needs a budget of its own — otherwise it is a way to make the forum send
      * mail to third parties on demand, from its own domain and with its SPF and
