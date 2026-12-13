@@ -18,6 +18,7 @@ use Cake\Core\Configure;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 use claviska\SimpleImage;
+use ImageUploader\Model\Table\UploadsTable;
 use Saito\Exception\SaitoForbiddenException;
 
 /**
@@ -90,7 +91,13 @@ class ThumbnailController extends Controller
                     // a listing turns into a 500. The old threshold hid this by
                     // accident, because those files were usually small enough
                     // to skip the branch.
-                    if (str_starts_with((string)$type, 'image/')) {
+                    // …and only what fits into memory. Formats that are stored
+                    // as they came (GIF, WebP) were never decoded on upload,
+                    // so this is the first place that would find out.
+                    $dimensions = @getimagesize($filePath); // warns on non-images; the result is checked skipcq: PHP-W1078
+                    $decodable = $dimensions !== false
+                        && $dimensions[0] * $dimensions[1] <= UploadsTable::decodablePixels();
+                    if (str_starts_with((string)$type, 'image/') && $decodable) {
                         try {
                             $raw = (new SimpleImage())
                                 ->fromFile($filePath)

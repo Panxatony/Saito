@@ -109,6 +109,17 @@ class UploadsControllerTest extends IntegrationTestCase
         $this->assertGreaterThan(0, $response['data'][0]['attributes']['size']);
         unset($response['data'][0]['attributes']['size']);
 
+        // The stored name is random — not derived from the name the file
+        // had, which anybody could have computed — so it is read back rather
+        // than predicted.
+        $name = $response['data'][0]['attributes']['name'];
+        $this->assertMatchesRegularExpression('/\A1_[0-9a-f]{32}\.jpg\z/', $name);
+        $this->assertStringNotContainsString(
+            substr(hash('sha256', 'my new-upload.png'), 32),
+            $name,
+            'the name still follows from the title',
+        );
+
         $expected = [
             'data' => [
                 [
@@ -117,10 +128,10 @@ class UploadsControllerTest extends IntegrationTestCase
                     'attributes' => [
                         'id' => 3,
                         'mime' => 'image/jpeg',
-                        'name' => '1_ebd536d37aff03f2b570329b20ece832.jpg',
-                        'thumbnail_url' => 'http://localhost/api/v2/uploads/thumb/3?h=e1fddb2ea8f448fac14ec06b88d4ce94',
+                        'name' => $name,
+                        'thumbnail_url' => 'http://localhost/api/v2/uploads/thumb/3?h=' . md5($name),
                         'title' => 'my new-upload.png',
-                        'url' => 'http://localhost/useruploads/1_ebd536d37aff03f2b570329b20ece832.jpg',
+                        'url' => 'http://localhost/useruploads/' . $name,
                     ],
                 ],
             ],
@@ -130,7 +141,7 @@ class UploadsControllerTest extends IntegrationTestCase
         $Uploads = TableRegistry::getTableLocator()->get('ImageUploader.Uploads');
         $upload = $Uploads->get(3);
 
-        $this->assertSame('1_ebd536d37aff03f2b570329b20ece832.jpg', $upload->get('name'));
+        $this->assertSame($name, $upload->get('name'));
         $this->assertSame('image/jpeg', $upload->get('type'));
         $this->assertTrue(file_exists($upload->get('file')));
     }

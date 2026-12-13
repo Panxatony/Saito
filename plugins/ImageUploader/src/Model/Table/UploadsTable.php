@@ -17,7 +17,6 @@ use Cake\Core\Configure;
 use Cake\Event\Event;
 use Cake\I18n\Number;
 use Cake\ORM\RulesChecker;
-use Cake\Utility\Security;
 use Cake\Validation\Validation;
 use Cake\Validation\Validator;
 use claviska\SimpleImage;
@@ -80,7 +79,11 @@ class UploadsTable extends AppTable
             throw new RuntimeException((string)__d('image_uploader', 'add.failure'));
         }
 
-        $name = $userId . '_' . substr(Security::hash($file['name'], 'sha256'), 32) . '.' . $ext;
+        // Random, not derived from the name the file had on the member's
+        // machine. A hash of that name could be computed by anybody —
+        // `IMG_0001.jpg` to `IMG_9999.jpg` for a given member — which made an
+        // upload findable before, or without, it ever being posted.
+        $name = $userId . '_' . bin2hex(random_bytes(16)) . '.' . $ext;
         $document = $this->newEntity([
             'document' => $file,
             'name' => $name,
@@ -282,6 +285,37 @@ class UploadsTable extends AppTable
     }
 
     /**
+     * How many pixels an image may have for this process to decode it.
+     *
+     * A decoded pixel takes four bytes, and scaling or rotating holds the
+     * source and the result at once: eight bytes a pixel, plus some room for
+     * everything else. With no memory limit there is no bound from here.
+     *
+     * @return int
+     */
+    public static function decodablePixels(): int
+    {
+        $limit = trim((string)ini_get('memory_limit'));
+        if ($limit === '' || (int)$limit <= 0) {
+            return PHP_INT_MAX;
+        }
+        $bytes = (int)$limit;
+        switch (strtolower(substr($limit, -1))) {
+            case 'g':
+                $bytes *= 1024;
+                // no break
+            case 'm':
+                $bytes *= 1024;
+                // no break
+            case 'k':
+                $bytes *= 1024;
+        }
+        $available = $bytes - memory_get_usage(true) - 16 * 1024 * 1024;
+
+        return max(0, intdiv($available, 8));
+    }
+
+    /**
      * Convert image file to jpeg
      *
      * @param string $filePath path to non-jpeg image
@@ -415,7 +449,12 @@ class UploadsTable extends AppTable
         /// upload processing and later thumbnail generation).
         $dimensions = $filePath ? @getimagesize((string)$filePath) : false; // getimagesize warns on non-image files; return is checked skipcq: PHP-W1078
         if ($dimensions !== false) {
-            $maxPixels = $UploaderConfig->getMaxImagePixels();
+            // The configured limit, or what this process can actually decode
+            // if that is less: a picture within the limit that does not fit
+            // into memory ends the request with a fatal error, after the file
+            // has been copied into the upload folder and before there is a
+            // row for it — a file nobody can see in their uploads or delete.
+            $maxPixels = min($UploaderConfig->getMaxImagePixels(), self::decodablePixels());
             if ($dimensions[0] * $dimensions[1] > $maxPixels) {
                 return __d(
                     'image_uploader',
