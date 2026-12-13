@@ -171,6 +171,7 @@ page with its checksum, using that section as the release notes:
 ```shell
 sh dev/check-changelog.sh 8.2.5           # does CHANGELOG.md describe it yet?
 sh dev/check-ignores.sh                   # has anybody read the ignore list lately?
+composer audit --locked --no-dev          # the build stops at a known vulnerability
 git tag -a 8.2.5 -m 'Saito 8.2.5'         # substitute the version you are releasing
 git push github 8.2.5
 ```
