@@ -196,4 +196,26 @@ class ThumbnailControllerTest extends IntegrationTestCase
             }
         }
     }
+
+    /**
+     * What a process can decode follows from its memory limit: eight bytes a
+     * pixel, less what is in use and some room.
+     *
+     * @return void
+     */
+    public function testDecodablePixelsFollowTheMemoryLimit()
+    {
+        $before = ini_get('memory_limit');
+        try {
+            ini_set('memory_limit', '-1');
+            $this->assertSame(PHP_INT_MAX, \ImageUploader\Model\Table\UploadsTable::decodablePixels());
+
+            ini_set('memory_limit', '2G');
+            $pixels = \ImageUploader\Model\Table\UploadsTable::decodablePixels();
+            $this->assertLessThan(intdiv(2 * 1024 ** 3, 8), $pixels);
+            $this->assertGreaterThan(100000000, $pixels);
+        } finally {
+            ini_set('memory_limit', (string)$before);
+        }
+    }
 }
