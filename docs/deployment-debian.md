@@ -243,7 +243,7 @@ Certbot wires the certificate paths into the vhost and reloads nginx. A systemd 
 
 ## 8. Run the installer
 
-Open `https://forum.example.com/` in a browser. Saito's web installer will create the database schema, the first admin account, and the basic forum settings. After it finishes, the installer disables itself; if you ever need to re-run it, delete `config/installer/installed.txt`.
+Open `https://forum.example.com/` in a browser. Saito's web installer will create the database schema, the first admin account, and the basic forum settings. After it finishes, the installer disables itself by removing the marker file `config/installer`. The forum runs the installer whenever that file exists (or `INSTALLED=false` is set in the environment), so never put it back on an installation that holds data.
 
 ## 9. Backups
 

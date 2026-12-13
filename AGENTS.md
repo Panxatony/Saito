@@ -206,7 +206,10 @@ locally — check `git merge-base --is-ancestor`.
    `docs/*.md`, help pages and guided tours (`docs/help/<lang>/`,
    `plugins/*/docs/help/`), not only the CHANGELOG. Search case-insensitively.
 6. Follow **Create A Release** in `README.md`: `dev/check-changelog.sh`,
-   `dev/check-ignores.sh`, annotated tag (`git tag -a`), tag without `v`.
+   `dev/check-ignores.sh`, `composer audit --locked --no-dev` on the branch
+   being released (the package build stops at a known vulnerability — after
+   the tag is public; that is how 8.4.28 never appeared), annotated tag
+   (`git tag -a`), tag without `v`.
    Do **not** create the GitHub release by hand; the pipeline does it.
 7. No pipeline run after the tag push? Check githubstatus.com first, then
    `gh workflow run release.yml --ref <tag> --repo Panxatony/Saito` (against
@@ -248,9 +251,11 @@ pending ones, run `bin/cake migrations migrate` on the target, then make sure
 `tmp/` and `logs/` are owned by the web user again. Deploy **prod before beta**
 when a release carries a migration.
 
-After a prod deploy, fast-forward `main` to the deployed release — `main`
-records what production runs, it moves on deploy, not on tag. Pre-releases
-(`-alpha` etc.) never reach `main`.
+After a prod deploy, merge the deployed tag into `main`
+(`git merge --no-ff <tag> -m 'Merge tag <tag> into main'`; `main` holds a
+merge commit per release, so it cannot be fast-forwarded) — `main` records
+what production runs, it moves on deploy, not on tag. Pre-releases (`-alpha`
+etc.) never reach `main`.
 
 ### Checks after a deploy or an OS update
 
