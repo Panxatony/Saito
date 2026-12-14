@@ -2,7 +2,7 @@
   "name": "Saito",
   "private": true,
   "dependencies": {
-    "@fontsource/cabin": "^5.3.0",
+    "@fontsource/cabin": "^5.3.1",
     "@fontsource/fenix": "^5.3.1",
     "alpinejs": "^3.17.6",
     "bootstrap": "5.3.9",
