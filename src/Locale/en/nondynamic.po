@@ -254,7 +254,7 @@ msgstr "Embeddable Video Sources"
 
 #
 msgid "video_domains_allowed_exp"
-msgstr "Domain names embeddable for video/iframe. Asterisk * means all sources allowed (This could pose a security risk if malicious code is embedded!)."
+msgstr "Domain names embeddable for video/iframe. Name the whole domain (youtube.com); an entry without a dot (youtube) allows that name under any ending. Asterisk * means all sources allowed (This could pose a security risk if malicious code is embedded!)."
 
 #
 msgid "category_chooser_global"
