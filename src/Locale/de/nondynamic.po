@@ -262,7 +262,7 @@ msgstr "Einbettbare (Video-) Quellen"
 
 #
 msgid "video_domains_allowed_exp"
-msgstr "Domainnamen einbindbar für Video und iFrame. Ein Asterisk * bedeuted freies Einbinden (Vorsicht, dies kann ebenfalls zum Einbinden von Schadsoftware genutzt werden!)."
+msgstr "Domainnamen einbindbar für Video und iFrame. Am besten die ganze Domain nennen (youtube.com); ein Eintrag ohne Punkt (youtube) erlaubt diesen Namen unter jeder Endung. Ein Asterisk * bedeutet freies Einbinden (Vorsicht, dies kann ebenfalls zum Einbinden von Schadsoftware genutzt werden!)."
 
 #
 msgid "category_chooser_global"
