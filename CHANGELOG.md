@@ -11,6 +11,196 @@
 > and Saito 8.5.x before then: switch PHP first, then Saito. `docs/update.md`
 > has the steps.
 
+## [8.5.5] - 2026-12-14 "feinsieb"
+
+**A security update: the remaining findings of the source audit that led to
+8.5.4. Install it soon. No migration; read the two entries about uploads and
+about video sources.**
+
+- ✓ Fixed: **The admin page "PHP Info" showed the forum's secrets.** It
+  printed the environment and the request: the database address with its
+  password, the security salts, the mail credentials and the administrator's
+  own session cookie. Both sections are left out now. Only an administrator
+  could open the page; if a screenshot or a copy of it ever left your hands,
+  change those passwords.
+
+- ✓ Fixed: **A picture in a posting could sign the reader out.** A request
+  to `/login` or to the registration form ended the session of whoever sent
+  it and deleted their trusted device for the second factor, and an `[img]`
+  tag pointing there made every reader's browser send one. A signed-in
+  visitor who opens either page is sent to the front page instead.
+
+- ✓ Fixed: **One posting could break every page that showed it.** A long
+  text of a certain shape made the automatic linking of addresses fail, and
+  the page answered with an error instead of the thread. Such a text is now
+  shown without automatic links.
+
+- ✓ Fixed: `[embed]` with an address like `javascript:…` became a link that
+  ran script when clicked, wherever no preview is shown (embedding switched
+  off, or a host that is not allowed). Only http and https addresses become
+  a link.
+
+- ✓ Fixed: Inside `[code]` a member could give a piece of text any CSS class
+  of the page, for instance the class of the button that locks a thread; a
+  moderator who clicked the text locked it.
+
+- ✓ Fixed: The host check of `[iframe]` and `[video]` could be passed with an
+  address written as `https://other.example\@www.youtube.com/`, which a
+  browser loads from `other.example`. An address with a backslash or with a
+  name in front of an `@` is refused.
+
+- ✓ Fixed: Replying to, editing and deleting a posting checked whether the
+  member may write in its category, not whether they may read it. The
+  subject of a posting that may not be answered no longer appears in the
+  reply form either.
+
+- ✓ Fixed: With the forum closed for maintenance, an administrator who uses
+  a second factor could not sign in to open it again: only the password form
+  was let through. The code form and the passkey requests pass as well.
+
+- ✓ Fixed: Deleting an account that was signed in left its session working,
+  as a user without an identity. The session is dropped.
+
+- ✓ Fixed: `/pages/../…` reached templates outside the static pages; a
+  search address with `searchTerm[]=` answered with an error 500.
+
+- Δ Changed: **An uploaded file gets a random name.** Until now the name was
+  the member's number and a fingerprint of the name the file had on their
+  computer, so the address of an upload that was never posted could be
+  worked out. Files uploaded before this release keep their names.
+
+- Δ Changed: **The largest picture the forum accepts also follows PHP's
+  `memory_limit`.** A picture within the configured 40 megapixels can still
+  be more than a PHP process is able to decode; the upload then failed with
+  a fatal error and left a file behind that counted against nobody's quota.
+  The limit is now the configured one or what the memory allows at eight
+  bytes a pixel, whichever is less: about 13 megapixels at 128 MB, about 29
+  at 256 MB. Raise `memory_limit` if your members upload larger pictures.
+
+- Δ Changed: The original of an avatar is written anew when it is uploaded,
+  so it no longer carries where and when the photo was taken.
+
+- Δ Changed: `[embed]` is bounded: one page view fetches five previews at
+  most, an answer ends at 2 MiB, and one preview has twenty seconds for all
+  its requests. Previews beyond that are shown as plain links until the
+  next view.
+
+- Δ Changed: An entry in the admin setting "Embeddable Video Sources" may
+  name the whole domain, such as `youtube.com`. An entry without a dot, such
+  as `youtube`, still stands for that name under any ending — `youtube.icu`
+  included. Naming the whole domain is the safer form.
+
+- Δ Changed: The thumbnail address of an upload is checked before the
+  picture is decoded, not after. The contact form for members is throttled
+  per member, not only per address, and no longer shows the mail server's
+  error on the page. The log line about a throttled login no longer holds
+  the name that was typed.
+
+- Δ Changed: `dev/deploy.sh` names the repository it downloads from, no
+  longer puts the database password of the test target on a command line,
+  and no longer writes the page it checks to `/tmp` on the target.
+
+- ✓ Fixed: laminas/laminas-diactoros 3.10.1 closes a hole in the library
+  that builds requests: a line break in the host of an address reached the
+  `Host` header.
+
+- Δ Changed: Updated libraries: league/commonmark 2.10.12,
+  web-auth/webauthn-lib 5.3.19, cakephp/migrations 5.2.7, endroid/qr-code
+  6.3.0 and the fonts Cabin and Fenix 5.3.1.
+
+## [8.4.30] - 2026-12-14 "feinsieb"
+
+**A security update for the 8.4.x line: the remaining findings of the source
+audit that led to 8.4.29. Install it soon. No migration; read the two entries
+about uploads and about video sources.**
+
+- ✓ Fixed: **The admin page "PHP Info" showed the forum's secrets.** It
+  printed the environment and the request: the database address with its
+  password, the security salts, the mail credentials and the administrator's
+  own session cookie. Both sections are left out now. Only an administrator
+  could open the page; if a screenshot or a copy of it ever left your hands,
+  change those passwords.
+
+- ✓ Fixed: **A picture in a posting could sign the reader out.** A request
+  to `/login` or to the registration form ended the session of whoever sent
+  it and deleted their trusted device for the second factor, and an `[img]`
+  tag pointing there made every reader's browser send one. A signed-in
+  visitor who opens either page is sent to the front page instead.
+
+- ✓ Fixed: **One posting could break every page that showed it.** A long
+  text of a certain shape made the automatic linking of addresses fail, and
+  the page answered with an error instead of the thread. Such a text is now
+  shown without automatic links.
+
+- ✓ Fixed: `[embed]` with an address like `javascript:…` became a link that
+  ran script when clicked, wherever no preview is shown (embedding switched
+  off, or a host that is not allowed). Only http and https addresses become
+  a link.
+
+- ✓ Fixed: Inside `[code]` a member could give a piece of text any CSS class
+  of the page, for instance the class of the button that locks a thread; a
+  moderator who clicked the text locked it.
+
+- ✓ Fixed: The host check of `[iframe]` and `[video]` could be passed with an
+  address written as `https://other.example\@www.youtube.com/`, which a
+  browser loads from `other.example`. An address with a backslash or with a
+  name in front of an `@` is refused.
+
+- ✓ Fixed: Replying to, editing and deleting a posting checked whether the
+  member may write in its category, not whether they may read it. The
+  subject of a posting that may not be answered no longer appears in the
+  reply form either.
+
+- ✓ Fixed: With the forum closed for maintenance, an administrator who uses
+  a second factor could not sign in to open it again: only the password form
+  was let through. The code form and the passkey requests pass as well.
+
+- ✓ Fixed: Deleting an account that was signed in left its session working,
+  as a user without an identity. The session is dropped.
+
+- ✓ Fixed: `/pages/../…` reached templates outside the static pages; a
+  search address with `searchTerm[]=` answered with an error 500.
+
+- Δ Changed: **An uploaded file gets a random name.** Until now the name was
+  the member's number and a fingerprint of the name the file had on their
+  computer, so the address of an upload that was never posted could be
+  worked out. Files uploaded before this release keep their names.
+
+- Δ Changed: **The largest picture the forum accepts also follows PHP's
+  `memory_limit`.** A picture within the configured 40 megapixels can still
+  be more than a PHP process is able to decode; the upload then failed with
+  a fatal error and left a file behind that counted against nobody's quota.
+  The limit is now the configured one or what the memory allows at eight
+  bytes a pixel, whichever is less: about 13 megapixels at 128 MB, about 29
+  at 256 MB. Raise `memory_limit` if your members upload larger pictures.
+
+- Δ Changed: The original of an avatar is written anew when it is uploaded,
+  so it no longer carries where and when the photo was taken.
+
+- Δ Changed: `[embed]` is bounded: one page view fetches five previews at
+  most, an answer ends at 2 MiB, and one preview has twenty seconds for all
+  its requests. Previews beyond that are shown as plain links until the
+  next view.
+
+- Δ Changed: An entry in the admin setting "Embeddable Video Sources" may
+  name the whole domain, such as `youtube.com`. An entry without a dot, such
+  as `youtube`, still stands for that name under any ending — `youtube.icu`
+  included. Naming the whole domain is the safer form.
+
+- Δ Changed: The thumbnail address of an upload is checked before the
+  picture is decoded, not after. The contact form for members is throttled
+  per member, not only per address, and no longer shows the mail server's
+  error on the page. The log line about a throttled login no longer holds
+  the name that was typed.
+
+- Δ Changed: `dev/deploy.sh` names the repository it downloads from, no
+  longer puts the database password of the test target on a command line,
+  and no longer writes the page it checks to `/tmp` on the target.
+
+- ✓ Fixed: laminas/laminas-diactoros 3.9.1 closes a hole in the library that
+  builds requests: a line break in the host of an address reached the `Host`
+  header.
+
 ## [8.5.4] - 2026-12-12 "drehkreuz"
 
 **A security update. Install it soon. No migration, no configuration
