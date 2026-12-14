@@ -86,12 +86,6 @@ parameters:
 			path: src/Controller/Component/AuthUserComponent.php
 
 		-
-			message: '#^Parameter \#2 \$callback of function array_reduce expects callable\(array\|float\|int, Cake\\Datasource\\EntityInterface\)\: \(array\|float\|int\), Closure\(mixed, Cake\\ORM\\Entity\)\: \(array\|float\|int\) given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Component/ThreadsComponent.php
-
-		-
 			message: '#^Unreachable statement \- code above always terminates\.$#'
 			identifier: deadCode.unreachable
 			count: 1
