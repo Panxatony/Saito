@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller;
 
-use Cake\Http\Exception\BadRequestException;
 use Cake\I18n\DateTime;
 use Saito\Test\IntegrationTestCase;
 
@@ -166,8 +165,12 @@ class UserDataExportTest extends IntegrationTestCase
         // another tab, or a moderator acting between two requests.
         $this->getTableLocator()->get('Users')->deleteAll(['id' => 3]);
 
-        $this->expectException(BadRequestException::class);
+        // Such a session is no login any more, so the request ends where
+        // every request without one ends. (The action's own refusal of user
+        // id 0 stays in place behind it.)
         $this->get('/users/export');
+
+        $this->assertRedirectLogin('/users/export');
     }
 
     /**

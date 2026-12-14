@@ -113,6 +113,14 @@ class SearchesController extends AppController
         $query = $this->request->getQueryParams();
         $query = array_intersect_key($query, array_flip(['searchTerm', 'order']));
         $query += ['searchTerm' => '', 'order' => 'time'];
+        // `?searchTerm[]=x` arrives as an array, and the search string is
+        // built with string functions: a TypeError and a 500 for anybody who
+        // asked. Whatever is not a string is no search.
+        foreach (['searchTerm', 'order'] as $key) {
+            if (!is_string($query[$key])) {
+                $query[$key] = $key === 'order' ? 'time' : '';
+            }
+        }
         $this->set('searchDefaults', $query);
 
         $this->set('results', null);

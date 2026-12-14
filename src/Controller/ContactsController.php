@@ -151,16 +151,26 @@ class ContactsController extends AppController
      */
     private function isContactThrottled(): bool
     {
-        $key = 'contact-throttle-' . $this->getRequest()->clientIp();
-        $record = Cache::read($key);
-
-        if (!is_array($record) || (time() - $record['first']) >= self::CONTACT_THROTTLE_WINDOW) {
-            $record = ['count' => 0, 'first' => time()];
+        $keys = ['contact-throttle-' . $this->getRequest()->clientIp()];
+        // A member is counted as that member as well. By address alone, one
+        // account that changes its address between messages — any IPv6
+        // prefix will do — could write to every member who accepts mail.
+        if ($this->CurrentUser->isLoggedIn()) {
+            $keys[] = 'contact-throttle-user-' . $this->CurrentUser->getId();
         }
-        $record['count']++;
-        Cache::write($key, $record);
 
-        return $record['count'] > self::CONTACT_MAX_MESSAGES;
+        $throttled = false;
+        foreach ($keys as $key) {
+            $record = Cache::read($key);
+            if (!is_array($record) || (time() - $record['first']) >= self::CONTACT_THROTTLE_WINDOW) {
+                $record = ['count' => 0, 'first' => time()];
+            }
+            $record['count']++;
+            Cache::write($key, $record);
+            $throttled = $throttled || $record['count'] > self::CONTACT_MAX_MESSAGES;
+        }
+
+        return $throttled;
     }
 
     /**
@@ -229,8 +239,10 @@ class ContactsController extends AppController
                 } catch (\Exception $e) {
                     $Logger = new ExceptionLogger();
                     $Logger->write('Contact email failed', ['e' => $e]);
-                    $message = $e->getMessage();
-                    $message = __('Message couldn\'t be send: {0}', $message);
+                    // The reason is in the log. On the page it named the
+                    // mail server, its port and sometimes the account — to
+                    // whoever filled in the form, signed in or not.
+                    $message = __('contact.error.send');
                     $this->Flash->set($message, ['element' => 'error']);
                 }
             }

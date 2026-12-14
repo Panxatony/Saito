@@ -111,6 +111,15 @@ class AvatarBehavior extends Behavior
             rename($upload['tmp_name'], $targetPath);
         }
 
+        // Written anew rather than kept as uploaded: a photo carries where and
+        // when it was taken, and the original is served to everybody — its
+        // address follows from the thumbnail's. Decoding and encoding again
+        // keeps the picture, turned the right way up, and nothing else.
+        (new SimpleImage())
+            ->fromFile($targetPath)
+            ->autoOrient()
+            ->toFile($targetPath);
+
         foreach ($this->getConfig('thumbnailSizes') as $prefix => $size) {
             (new SimpleImage())
                 ->fromFile($targetPath)

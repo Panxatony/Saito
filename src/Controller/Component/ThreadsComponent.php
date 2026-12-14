@@ -15,7 +15,7 @@ namespace App\Controller\Component;
 use App\Model\Table\EntriesTable;
 use Cake\Controller\Component;
 use Cake\Core\Configure;
-use Cake\ORM\Entity;
+use Cake\Datasource\EntityInterface;
 use Saito\Posting\Basic\BasicPostingInterface;
 use Saito\User\CurrentUser\CurrentUserInterface;
 use Stopwatch\Lib\Stopwatch;
@@ -111,8 +111,8 @@ class ThreadsComponent extends Component
                 ->all();
                 $count = array_reduce(
                     $results->toArray(),
-                    function ($carry, Entity $entity) {
-                        return $carry + $entity->get('thread_count');
+                    static function (int $carry, EntityInterface $entity): int {
+                        return $carry + (int)$entity->get('thread_count');
                     },
                     0
                 );

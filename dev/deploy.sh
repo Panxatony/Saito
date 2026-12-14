@@ -169,7 +169,15 @@ trap 'rm -rf "$WORK"' EXIT
 trap 'rm -rf "$WORK"; trap - INT;  kill -INT  $$' INT
 trap 'rm -rf "$WORK"; trap - TERM; kill -TERM $$' TERM
 trap 'rm -rf "$WORK"; trap - HUP;  kill -HUP  $$' HUP
-gh release download "$VERSION" --pattern "saito-$VERSION.tar.gz*" --dir "$WORK" >/dev/null
+# The repository is named, not left to gh: in a checkout that also has the
+# original project as a remote, gh picks that one, and its release would be
+# checked against its own checksum and pass.
+#
+# The checksum comes from the same release as the package. It shows that the
+# download is whole, not where it is from: whoever can replace one release
+# asset can replace both.
+gh release download "$VERSION" --repo Panxatony/Saito \
+    --pattern "saito-$VERSION.tar.gz*" --dir "$WORK" >/dev/null
 ( cd "$WORK" && sha256sum -c "saito-$VERSION.tar.gz.sha256" )
 ( cd "$WORK" && tar xzf "saito-$VERSION.tar.gz" )
 PKG="$WORK/saito-$VERSION"
@@ -189,9 +197,13 @@ on_target "grep -oE \"8[.][0-9]+[.][0-9]+\" src/Lib/version.php | head -1" || tr
 # the value can be lifted from it; without one, the command runs as it is.
 DB_ENV=""
 if [ -n "${POOL_CONF:-}" ]; then
-    DB_URL=$(on_host "grep -oE '^env\\[DATABASE_URL\\][[:space:]]*=[[:space:]]*.*' '$POOL_CONF' 2>/dev/null | head -1 | sed -E 's/^[^=]*=[[:space:]]*//; s/^\"//; s/\"$//'" || true)
-    if [ -n "$DB_URL" ]; then
-        DB_ENV="DATABASE_URL='$DB_URL'"
+    # The value never comes back here. It used to be read into this script
+    # and written into the command — `sudo sh -c "… DATABASE_URL='…' php …"` —
+    # where the password stood in the process list and in sudo's log. Now the
+    # command carries the expression, and the shell that runs it on the target
+    # reads the file itself and hands the value to php in its environment.
+    if on_host "grep -qE '^env\\[DATABASE_URL\\][[:space:]]*=' '$POOL_CONF'" 2>/dev/null; then
+        DB_ENV="DATABASE_URL=\"\$(grep -oE '^env\\[DATABASE_URL\\][[:space:]]*=[[:space:]]*.*' '$POOL_CONF' | head -1 | sed -E 's/^[^=]*=[[:space:]]*//; s/^\\\"//; s/\\\"\$//')\""
         echo "(connection read from $POOL_CONF)"
     fi
 fi
@@ -397,8 +409,13 @@ say "verify"
 # only Saito emits.
 FAIL=0
 for path in "/" "/login"; do
-    body=$(on_host "curl -sS -o /tmp/saito-verify.html -w '%{http_code}' $VERIFY$path" 2>/dev/null || echo 000)
-    marker=$(on_host "grep -c 'meta name=\"csrf-token\"' /tmp/saito-verify.html 2>/dev/null" || echo 0)
+    # The page comes back through the pipe, with the status on a last line of
+    # its own. It used to be written to /tmp/saito-verify.html on the target,
+    # as root and under a name anybody there could have put a link at.
+    page=$(on_host "curl -sS -w '\nHTTP_STATUS:%{http_code}\n' $VERIFY$path" 2>/dev/null || true)
+    body=$(printf '%s\n' "$page" | sed -n 's/^HTTP_STATUS://p' | tail -1)
+    body=${body:-000}
+    marker=$(printf '%s\n' "$page" | grep -c 'meta name="csrf-token"' || true)
     if [ "$body" = "200" ] && [ "$marker" -ge 1 ]; then
         printf '  %-8s HTTP 200, and it is the forum\n' "$path"
     elif [ "$body" = "200" ]; then
@@ -409,7 +426,6 @@ for path in "/" "/login"; do
         FAIL=1
     fi
 done
-on_host "rm -f /tmp/saito-verify.html" || true
 printf '  version on target: '
 on_target "grep -oE \"8[.][0-9]+[.][0-9]+\" src/Lib/version.php | head -1"
 on_target "$DB_ENV php bin/cake.php db_version 2>/dev/null" || true

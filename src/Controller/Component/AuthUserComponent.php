@@ -148,6 +148,13 @@ class AuthUserComponent extends Component
         $user = $this->authenticate();
         if ($user === null) {
             $this->clearUnusableAuthCookie();
+            // A valid session or cookie for an account that is not there any
+            // more — deleted while its owner was signed in. The identity has
+            // to go as well: the library's own check only asks whether there
+            // is one, so every page that needs a login stayed open to it.
+            if ($this->Authentication->getResult()?->isValid() && !$this->isStatelessAuth()) {
+                $this->Authentication->logout();
+            }
         }
         // A posted login form with the right password is not a login yet: the
         // throttle and the second factor are still to come, and both are

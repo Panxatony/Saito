@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller;
 
+use Cake\Core\Configure;
 use Cake\ORM\TableRegistry;
 use Laminas\Diactoros\UploadedFile;
 use Saito\Exception\SaitoForbiddenException;
@@ -163,6 +164,38 @@ class AvatarUploadTest extends IntegrationTestCase
 
         $this->assertRedirect();
         $this->assertNotEmpty($this->storedAvatar(), 'a valid avatar has to actually be stored');
+    }
+
+    /**
+     * The original is stored written anew, not as it was uploaded.
+     *
+     * A photo carries where and when it was taken. The original of an avatar
+     * is served to everybody, so what came with the file must not stay in it.
+     * A comment segment stands in for the metadata here.
+     *
+     * @return void
+     */
+    public function testTheStoredAvatarCarriesNoMetadata(): void
+    {
+        ob_start();
+        imagejpeg(imagecreatetruecolor(200, 200));
+        $jpeg = (string)ob_get_clean();
+        $note = 'taken-at-52.5200N-13.4050E';
+        // a COM segment right after the start-of-image marker
+        $jpeg = substr($jpeg, 0, 2) . "\xFF\xFE" . pack('n', strlen($note) + 2) . $note . substr($jpeg, 2);
+        $path = $this->makeFile('avatar-with-note.jpg', $jpeg);
+        $this->assertStringContainsString($note, (string)file_get_contents($path));
+
+        $this->_loginUser(self::USER_ID);
+        $this->uploadAvatar($path, 'image/jpeg');
+
+        $stored = $this->storedAvatar();
+        $this->assertNotEmpty($stored);
+        $file = Configure::read('Saito.Settings.uploadDirectory')
+            . 'users' . DS . 'avatar' . DS . self::USER_ID . DS . $stored;
+        $this->assertFileExists($file);
+        $this->assertStringNotContainsString($note, (string)file_get_contents($file));
+        $this->assertNotFalse(getimagesize($file), 'what is stored is still a picture');
     }
 
     /**

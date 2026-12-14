@@ -20,6 +20,18 @@ use Saito\Event\SaitoEventManager;
  */
 class AdminsController extends AdminAppController
 {
+    /**
+     * What the "PHP Info" page shows: everything but the environment and the
+     * request. Those two sections print the database URL with its password,
+     * the security salts and the mail credentials — wherever they come from,
+     * config/.env or the FPM pool — and the administrator's own session
+     * cookie. An administrator is not the person who runs the server, and
+     * with the salts one could have signed in as the owner.
+     *
+     * @var int
+     */
+    public const PHPINFO_SECTIONS = INFO_ALL & ~INFO_ENVIRONMENT & ~INFO_VARIABLES;
+
 
     public $helpers = ['Sitemap.Sitemap'];
 
@@ -39,6 +51,7 @@ class AdminsController extends AdminAppController
      */
     public function phpinfo()
     {
+        $this->set('sections', self::PHPINFO_SECTIONS);
     }
 
     /**

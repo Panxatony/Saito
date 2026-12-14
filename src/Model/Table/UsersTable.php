@@ -798,7 +798,7 @@ class UsersTable extends AppTable
 
         if (empty($activateCode)) {
             return ['status' => 'already', 'User' => $user];
-        } elseif ($activateCode !== $code) {
+        } elseif (!hash_equals($activateCode, (string)$code)) {
             return false;
         }
 

@@ -477,15 +477,14 @@ class UsersControllerTest extends IntegrationTestCase
         ];
         $this->assertContainsTag($username, (string)$this->_response->getBody());
 
-        //# test logout on form show
+        //# the form does not sign anybody out: a GET must not end a session
         $this->assertFalse($this->_controller->CurrentUser->isLoggedIn());
-        $user = $this->_loginUser(3);
-        $this->_controller->CurrentUser->setSettings($user);
-        $this->assertTrue($this->_controller->CurrentUser->isLoggedIn());
+        $this->_loginUser(3);
 
         $this->get('/login');
 
-        $this->assertFalse($this->_controller->CurrentUser->isLoggedIn());
+        $this->assertRedirect('/');
+        $this->assertTrue($this->_controller->CurrentUser->isLoggedIn());
     }
 
     public function testLoginUserNotActivated()
@@ -1103,5 +1102,58 @@ class UsersControllerTest extends IntegrationTestCase
 
         $this->_loginUser(3);
         $this->post('/users/htmx-bookmark-comment/2', ['comment' => 'nope']);
+    }
+
+
+    /**
+     * A GET must not end a session. Both forms used to sign out whoever
+     * opened them, so `[img]/login[/img]` in a posting signed out every
+     * reader and deleted their trusted second-factor device.
+     *
+     * @return void
+     */
+    public function testOpeningTheLoginOrRegisterFormDoesNotSignAnybodyOut()
+    {
+        foreach (['/login', '/users/htmx-register'] as $url) {
+            $this->_loginUser(3);
+            $this->get($url);
+
+            $this->assertRedirect('/', $url);
+            $this->assertTrue($this->_controller->CurrentUser->isLoggedIn(), $url);
+            $this->assertNotEmpty($_SESSION['Auth'] ?? null, $url);
+        }
+    }
+
+    /**
+     * A session outlives its account when an administrator deletes the member
+     * while they are signed in. It must not keep opening pages that need a
+     * login.
+     *
+     * @return void
+     */
+    public function testTheSessionOfADeletedAccountIsNoLoginAnyMore()
+    {
+        $this->_loginUser(3);
+        TableRegistry::getTableLocator()->get('Users')->deleteAll(['id' => 3]);
+
+        $url = '/users/htmx-users';
+        $this->get($url);
+
+        $this->assertRedirectLogin($url);
+        $this->assertEmpty($_SESSION['Auth'] ?? null);
+    }
+
+    /**
+     * `/\host` is `//host` to a browser.
+     *
+     * @return void
+     */
+    public function testLogoutDoesNotRedirectToAnotherHost()
+    {
+        $this->mockSecurity();
+        $this->_loginUser(3);
+        $this->post('/logout?redirect=' . rawurlencode('/\\evil.example'));
+
+        $this->assertRedirect('/');
     }
 }

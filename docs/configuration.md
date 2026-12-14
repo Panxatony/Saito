@@ -198,7 +198,7 @@ Saito ever sees it.
 | `setDefaultMaxFileSize()` | `8MB` | Applies to every type without its own limit. |
 | `setDefaultMaxResize()` | `650kB` | Above this, jpeg and png are re-encoded smaller. |
 | `setImageCompressionQuality()` | `92` | Quality when re-encoding, 0–100. |
-| `setMaxImagePixels()` | `40000000` | Width × height ceiling. Rejects decompression bombs — small on disk, enormous once decoded. 40 MP covers ordinary camera and phone photos. |
+| `setMaxImagePixels()` | `40000000` | Width × height ceiling. Rejects decompression bombs — small on disk, enormous once decoded. 40 MP covers ordinary camera and phone photos. Since 8.5.5 the effective ceiling is also bounded by PHP's `memory_limit` (eight bytes a pixel: about 13 MP at 128 MB, 29 MP at 256 MB). |
 | `addType()` | see file | Allowed mime types, optionally with a per-type limit: `addType('image/jpeg', '19MB')`. Shipped with audio, jpeg/png/webp, `text/plain` and mp4/webm. |
 
 ## Environment

@@ -309,6 +309,8 @@ class UserPostingTraitTest extends SaitoTestCase
             'user_id' => 1,
             'time' => new DateTime(time() - ($this->editPeriod * 60) - 1),
             'fixed' => false,
+            // a category everybody reads: editing needs a readable one
+            'category_id' => 2,
         ];
         $user = [
             'id' => 1,

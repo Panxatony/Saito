@@ -33,4 +33,18 @@ class Mlf2PasswordHasherTest extends SaitoTestCase
 
         $this->assertFalse($this->Hasher->check(mt_rand(1, 99999), $hash));
     }
+
+
+    /**
+     * A stored value of 40 characters has no salt in it, and was checked as a
+     * plain unsalted sha1 — the format the login chain says it does not read.
+     *
+     * @return void
+     */
+    public function testAPlainSha1IsNotAnMlf2Hash()
+    {
+        $this->assertFalse($this->Hasher->check('secret', sha1('secret')));
+        $this->assertFalse($this->Hasher->check('secret', md5('secret')));
+        $this->assertFalse($this->Hasher->check('', ''));
+    }
 }

@@ -252,9 +252,9 @@ msgstr "Kontaktiere {0}"
 msgid "Message was send."
 msgstr "Nachricht wurde versandt."
 
-#: src/Controller/ContactsController.php:132
-msgid "Message couldn't be send: {0}"
-msgstr ""
+#: src/Controller/ContactsController.php
+msgid "contact.error.send"
+msgstr "Die Nachricht konnte nicht gesendet werden. Bitte versuche es später noch einmal."
 
 #: src/Controller/EntriesController.php:86
 msgid "page"
