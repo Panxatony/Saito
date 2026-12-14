@@ -88,10 +88,10 @@
   resolved "https://registry.yarnpkg.com/@fontsource/cabin/-/cabin-5.3.0.tgz#2cec1bdd32c06c863e9370cd4c23956e8eb261c6"
   integrity sha512-c2NSbpO6XSqaq6E6ztHqgdNxzCPJCxkNvnSEjkQRidlL3Ycac00sS9XTRT6RfMFeB3+C7V3vgN1S40nM6lthuw==
 
-"@fontsource/fenix@^5.3.0":
-  version "5.3.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/fenix/-/fenix-5.3.0.tgz#ae5606e85a02d9ef3f700d7bb621a32b73ce8cf6"
-  integrity sha512-Q+hyGK0m9NMdnxMFvUcqjRziVUDVmb7y2RElYINxfx3Pr3bioc1+ws/I4NG5UjlmEXFchUoVavjp8jet8zLyDA==
+"@fontsource/fenix@^5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource/fenix/-/fenix-5.3.1.tgz#f2667036b4d0227cc150d0bb857c60e7a2069d2e"
+  integrity sha512-OJhMOyOijEqHmRpTaIKvsFnM07+06Zg9GTbxJUcB4lBVg9baHajUbWXaU2qJFsLdyKqAGMPPT1Xwh5Cz0p6XcA==
 
 "@humanfs/core@^0.19.2":
   version "0.19.2"
