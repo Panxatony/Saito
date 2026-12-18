@@ -11,6 +11,22 @@
 > switch PHP first (8.4.24 and later run on PHP 8.5), then Saito.
 > `docs/update.md` on the `develop` branch has the steps.
 
+## [8.4.31] - 2026-12-18 "nachlese"
+
+**A security update in two libraries, for the 8.4.x line. Install it soon. No
+migration, no configuration change.**
+
+- ✓ Fixed: symfony/serializer 8.1.15 closes seven security advisories
+  published on 16 December, five of them rated high. Saito uses the library
+  to read what a browser sends when a passkey is registered or used to sign
+  in, and the sign-in can be reached without an account. Most of the
+  advisories describe input that makes the library work for a very long
+  time.
+
+- ✓ Fixed: vlucas/phpdotenv 5.8.1 closes two advisories rated low: a
+  `config/.env` written in a certain way took very long to read. Only who
+  can write that file could have used them.
+
 ## [8.4.30] - 2026-12-14 "feinsieb"
 
 **A security update for the 8.4.x line: the remaining findings of the source
