@@ -562,6 +562,10 @@ msgstr "System-Info"
 msgid "admin.salt.placeholder"
 msgstr "{0} in config/app.php still holds the placeholder __SALT__. Cookies are signed and second-factor secrets encrypted with a value anybody can look up. Set a random value of your own; docs/configuration.md says how and what changes for members when you do."
 
+#: plugins/Admin/src/Controller/SettingsController.php
+msgid "admin.setting.video_domains.labelOnly"
+msgstr "These entries name no ending and allow the name under every one: {0}. "{1}" also allows {1}.icu, which anybody can register. Write the whole domain instead, for instance {1}.com."
+
 #: plugins/Admin/src/Template/Admins/index.ctp:15
 msgid "admin.sysInfo.version"
 msgstr "Saito Version: {0}"

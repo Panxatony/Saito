@@ -132,6 +132,7 @@ class SettingsController extends AdminAppController
             if ($this->Settings->save($setting)) {
                 // @lo
                 $this->Flash->set('Saved.', ['element' => 'notice']);
+                $this->warnAboutLabelOnlyVideoDomains($id, (string)$setting->get('value'));
 
                 return $this->redirect(['action' => 'index', '#' => $id]);
             }
@@ -140,6 +141,11 @@ class SettingsController extends AdminAppController
             // @lo
             $msg = !empty($errors) ? current(current($errors)) : 'Something went wrong';
             $this->Flash->set($msg, ['element' => 'error']);
+        }
+
+        if ($this->request->is('get')) {
+            // Also for a list that was saved before the warning existed.
+            $this->warnAboutLabelOnlyVideoDomains($id, (string)$setting->get('value'));
         }
 
         $type = $this->settingsShownInAdminIndex[$id]['type'] ?? null;
@@ -154,5 +160,55 @@ class SettingsController extends AdminAppController
         }
 
         return null;
+    }
+
+    /**
+     * Point out video sources that name no top-level domain.
+     *
+     * An entry with a dot (`youtube.com`) allows that domain and its
+     * subdomains. An entry without one (`youtube`) is older than that and
+     * allows the name under every ending — `youtube.icu` as well, which
+     * anybody can register. It keeps working, because a list written years
+     * ago must not stop embedding on an update; the administrator is told.
+     *
+     * @param string $id name of the setting just shown or saved
+     * @param string $value its value
+     * @return void
+     */
+    private function warnAboutLabelOnlyVideoDomains(string $id, string $value): void
+    {
+        if ($id !== 'video_domains_allowed') {
+            return;
+        }
+        $labels = self::labelOnlyVideoDomains($value);
+        if ($labels === []) {
+            return;
+        }
+        $this->Flash->set(
+            __('admin.setting.video_domains.labelOnly', implode(', ', $labels), $labels[0]),
+            ['element' => 'warning'],
+        );
+    }
+
+    /**
+     * Entries of a `video_domains_allowed` value without a dot.
+     *
+     * `*` (everything) is a documented choice and not one of them.
+     *
+     * @param string $value the setting, entries separated by `|`
+     * @return list<string>
+     */
+    private static function labelOnlyVideoDomains(string $value): array
+    {
+        $labels = [];
+        foreach (explode('|', $value) as $entry) {
+            $entry = trim($entry);
+            if ($entry === '' || $entry === '*' || str_contains($entry, '.')) {
+                continue;
+            }
+            $labels[] = $entry;
+        }
+
+        return $labels;
     }
 }
