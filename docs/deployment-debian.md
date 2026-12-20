@@ -80,6 +80,8 @@ sudo nano /etc/php/8.4/fpm/pool.d/saito.conf
 
 The reference pool already sets sane PHP runtime limits (`memory_limit = 256M`, `upload_max_filesize = 16M`, `post_max_size = 18M`, matching the nginx `client_max_body_size`). `clear_env = yes` ensures the env vars declared in the pool are the only ones Saito sees — they won't leak to the default `www` pool used by other sites.
 
+It also sets `request_terminate_timeout = 300s`. PHP's own `max_execution_time` does not count time a request spends waiting — for a remote server, the database, a lock — so without it a handful of stuck requests can hold every worker and the forum stops answering. An installation whose pool was copied from an earlier release does not have the line; add it. The value is generous because the updater page runs database migrations inside a web request; run large migrations from the console instead (`bin/cake migrations migrate`), which the limit does not touch.
+
 Validate the FPM config and reload:
 
 ```shell
