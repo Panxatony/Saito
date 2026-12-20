@@ -558,6 +558,10 @@ msgstr ""
 msgid "admin.sysInfo.h"
 msgstr "System-Info"
 
+#: plugins/Admin/templates/layout/admin.php
+msgid "admin.salt.placeholder"
+msgstr "{0} in config/app.php still holds the placeholder __SALT__. Cookies are signed and second-factor secrets encrypted with a value anybody can look up. Set a random value of your own; docs/configuration.md says how and what changes for members when you do."
+
 #: plugins/Admin/src/Template/Admins/index.ctp:15
 msgid "admin.sysInfo.version"
 msgstr "Saito Version: {0}"
