@@ -108,8 +108,9 @@ verlieren **alle** Geräte ihr Vertrauen und müssen sich neu ausweisen.
 **Falsche Codes sperren den Schritt.** Zehn falsche Codes hintereinander
 sperren den zweiten Schritt deines Kontos für 15 Minuten, die nächsten zehn für
 30 und so weiter bis zu einem Tag. Die Seite sagt, wie lange noch. Der richtige
-Code nach Ablauf der Sperre setzt die Zählung zurück. Kommt die Sperre immer
-wieder und du hast dich nicht vertippt, kennt jemand dein Passwort: ändere es.
+Code nach Ablauf der Sperre setzt die Zählung zurück. Das Forum schickt dir
+eine Mail, wenn der Schritt gesperrt wird. Hast du dich nicht selbst vertippt,
+kennt jemand dein Passwort: ändere es.
 
 **Auf allen Geräten abmelden.** In deinen Einstellungen beendet „Auf allen
 Geräten abmelden" jede Anmeldung deines Kontos — den Browser, den du irgendwo

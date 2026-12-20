@@ -236,7 +236,8 @@ value is the password hash alone, as it was before the column existed.
 Failed attempts at the second step are counted on the account
 (`Saito\User\Auth\SecondFactorLock`), not in the cache: every tenth in a row
 locks the step, 15 minutes at first and twice as long each further time, up
-to a day. The password step keeps its per-client counter in the cache.
+to a day, and the member is mailed when a lock starts. The password step
+keeps its per-client counter in the cache.
 
 Work that must not show in the time a reply takes — the mail of "forgot
 password", which only a member's address causes — goes through

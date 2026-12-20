@@ -535,6 +535,42 @@ class TwoFactorLoginTest extends IntegrationTestCase
     }
 
     /**
+     * The member is told when the step locks: whoever got this far had the
+     * password. One mail for the lock, none for the nine failures before it
+     * and none for attempts during it.
+     *
+     * @return void
+     */
+    public function testTheMemberIsMailedWhenTheStepLocks(): void
+    {
+        \Cake\Mailer\TransportFactory::drop('saito');
+        \Cake\Mailer\TransportFactory::setConfig('saito', ['className' => \Cake\TestSuite\TestEmailTransport::class]);
+        \Cake\TestSuite\TestEmailTransport::clearMessages();
+        $this->enrol();
+        $this->postPassword();
+        $this->carrySession();
+
+        for ($i = 0; $i < 9; $i++) {
+            $this->mockSecurity();
+            $this->post('/users/two-factor', ['code' => '000000']);
+        }
+        $this->assertSame([], \Cake\TestSuite\TestEmailTransport::getMessages());
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->mockSecurity();
+            $this->post('/users/two-factor', ['code' => '000000']);
+        }
+
+        $messages = \Cake\TestSuite\TestEmailTransport::getMessages();
+        $this->assertCount(1, $messages);
+        $user = TableRegistry::getTableLocator()->get('Users')->get(self::USER_ID);
+        $this->assertArrayHasKey($user->get('user_email'), $messages[0]->getTo());
+        $body = $messages[0]->getBodyText();
+        $this->assertStringContainsString(self::USERNAME, $body);
+        $this->assertStringContainsString(__('user.2fa.locked.duration.minutes', 15), $body);
+    }
+
+    /**
      * Ten more failures after a lock has run out lock for twice as long.
      *
      * @return void
