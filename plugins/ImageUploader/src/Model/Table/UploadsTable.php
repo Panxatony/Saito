@@ -186,6 +186,36 @@ class UploadsTable extends AppTable
             ]
         );
 
+        // Read when the rule runs, not when it is built: the limit may be
+        // set after this table was first asked for.
+        $rules->add(
+            function (Upload $entity, array $options) {
+                $max = $this->UploaderConfig->getMaxBytesPerUser();
+                if ($max === null) {
+                    return true;
+                }
+                $query = $this->find();
+                $used = $query
+                    ->select(['used' => $query->func()->sum('size')])
+                    ->where(['user_id' => $entity->get('user_id')])
+                    ->disableHydration()
+                    ->first();
+
+                return (int)($used['used'] ?? 0) < $max;
+            },
+            'maxAllowedBytesPerUser',
+            [
+                'errorField' => 'user_id',
+                'message' => function () {
+                    return __d(
+                        'image_uploader',
+                        'validation.error.maxBytes',
+                        Number::toReadableSize((int)$this->UploaderConfig->getMaxBytesPerUser()),
+                    );
+                },
+            ]
+        );
+
         // check that user exists
         $rules->add($rules->existsIn('user_id', 'Users'));
 
