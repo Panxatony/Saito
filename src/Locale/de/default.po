@@ -575,6 +575,10 @@ msgstr "Gestern"
 msgid "admin.sysInfo.h"
 msgstr "Systeminfo"
 
+#: plugins/Admin/templates/layout/admin.php
+msgid "admin.salt.placeholder"
+msgstr "{0} in config/app.php enthält noch den Platzhalter __SALT__. Cookies werden damit signiert und die Geheimnisse des zweiten Faktors verschlüsselt, mit einem Wert, den jeder nachschlagen kann. Setze einen eigenen Zufallswert; docs/configuration.md beschreibt, wie das geht und was sich dabei für Mitglieder ändert."
+
 #: plugins/Admin/src/Template/Admins/index.ctp:15
 msgid "admin.sysInfo.version"
 msgstr "Saito-Version: {0}"

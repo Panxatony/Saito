@@ -246,6 +246,33 @@ in the release tarball does not.
 | `SECURITY_JWT_SALT` | *(empty: no API token is accepted)* | Signs the API tokens issued by the JWT path. |
 | `SAITO_TRUST_PROXY` | `false` | Trust `X-Forwarded-For` for the client's real IP. **Only with a trusted proxy in front.** It does *not* make cookies `Secure`: the session cookie follows the server's `HTTPS` variable, so behind a proxy that ends TLS set `fastcgi_param HTTPS on;` (see `docs/architecture.md`) and `SAITO_FULL_BASE_URL` to the https address. On a directly reachable install a client can then forge its own IP, which defeats every throttle that counts per address. |
 
+#### A salt that is still `__SALT__`
+
+`config/app.php` ships with the placeholder `__SALT__` for both salts; the
+installer replaces it with a random value. A forum that runs with the
+placeholder — a configuration file copied over an installed one, a variable
+that went missing from the environment — signs its cookies and encrypts its
+second-factor secrets with a string anybody can read in the repository.
+
+Saito does not refuse to run in that state. It shows a warning on every page
+of the admin area and writes one line a day to the error log, naming the
+setting.
+
+To repair it, set `SECURITY_SALT` and `SECURITY_COOKIE_SALT` (or the two
+values in `config/app.php`) to random strings of at least 32 characters, the
+same one for both unless you have a reason. Changing them has a price, once:
+
+- every member is signed out, and "stay signed in" cookies and the devices
+  remembered for the second step stop working;
+- authenticator secrets can no longer be read: members with two-factor
+  authentication are told so at the code field. They sign in with a recovery
+  code, which still works, and set the app up again, or need the second
+  factor reset (below);
+- passkeys and personal feed addresses are derived from the salt and have to
+  be set up again.
+
+Passwords are not affected.
+
 ### Requiring a second factor of staff
 
 Admin → Settings → *Security* → **Require two-factor authentication from**.
