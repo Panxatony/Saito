@@ -11,6 +11,126 @@
 > and Saito 8.5.x before then: switch PHP first, then Saito. `docs/update.md`
 > has the steps.
 
+## [8.5.7] - 2026-12-20 "riegel"
+
+**A security update for the sign-in. Install it soon. Two migrations add
+columns to `users`: run `bin/cake migrations migrate` after updating. Three
+entries need a line in your own configuration to take effect: upload space,
+the PHP-FPM pool, and the salt warning if it shows.**
+
+- Δ Changed: **Wrong codes lock the second step of a sign-in, longer each
+  time.** Failed attempts at the code or the passkey were counted in the
+  cache, ten per fifteen minutes: about 960 guesses a day at a six-digit code
+  for somebody who already has the password, and a fresh count after every
+  deploy. They are now counted on the account. Every tenth failure in a row
+  locks the step, 15 minutes at first and twice as long each further time,
+  up to a day, which leaves about 60 attempts on the first day and 10 a day
+  after. A successful sign-in or a reset of the second factor clears the
+  count; a password reset alone does not. A device the member ticked "stay
+  signed in" on is not affected.
+
+- ＋ Added: The member gets a mail when the step locks. Ten wrong codes come
+  from somebody who entered the right password first; the mail says how long
+  the lock lasts and to set a new password if it was somebody else.
+
+- ＋ Added: **"Sign out on all devices"** in the member's settings. It ends
+  every sign-in of the account, the remembered ones included, and forgets
+  the devices trusted for the second step. Until now only a new password did
+  that, so a cookie copied off a device stayed good until it ran out. The
+  update itself signs nobody out.
+
+- ✓ Fixed: "Forgot password" answers the same for a member's address and a
+  stranger's, but took longer for the member's, because the mail was sent
+  before the reply. The mail is now sent after it. This needs PHP-FPM; under
+  another server API the difference stays.
+
+- ＋ Added: A forum that runs with the placeholder `__SALT__` as a salt says
+  so on every page of the admin area and once a day in the error log. That
+  happens when a configuration file is copied over an installed one; cookies
+  are then signed with a value anybody can look up. `docs/configuration.md`
+  says how to repair it and what that costs.
+
+- ＋ Added: The setting for allowed video sources names the entries without
+  an ending when it is opened or saved. `youtube` also allows `youtube.icu`;
+  write `youtube.com`. Such entries keep working.
+
+- ＋ Added: `setMaxBytesPerUser()` in `config/saito_config.php` limits the
+  space the uploads of one member take together, for instance `'500MB'`. The
+  number of files alone allows 5000 files of 8 MB. No limit unless you add
+  the call to your own configuration file.
+
+- Δ Changed: The reference PHP-FPM pool sets `request_terminate_timeout =
+  300s`. PHP's `max_execution_time` does not count time a request spends
+  waiting, so a few stuck requests could hold every worker. An existing pool
+  does not get the line by updating: add it.
+
+- ＋ Added: **The release tarball is attested.** The checksum beside it shows
+  that a download is whole, not where it is from. From this release on
+  GitHub also holds a signed statement that the file was built by this
+  repository's release workflow from the tag:
+  `gh attestation verify saito-<version>.tar.gz --repo Panxatony/Saito`.
+  `docs/update.md` has the full command.
+
+## [8.4.32] - 2026-12-20 "riegel"
+
+**A security update for the sign-in, for the 8.4.x line. Install it soon. Two
+migrations add columns to `users`: run `bin/cake migrations migrate` after
+updating. Three entries need a line in your own configuration to take effect:
+upload space, the PHP-FPM pool, and the salt warning if it shows.**
+
+- Δ Changed: **Wrong codes lock the second step of a sign-in, longer each
+  time.** Failed attempts at the code or the passkey were counted in the
+  cache, ten per fifteen minutes: about 960 guesses a day at a six-digit code
+  for somebody who already has the password, and a fresh count after every
+  deploy. They are now counted on the account. Every tenth failure in a row
+  locks the step, 15 minutes at first and twice as long each further time,
+  up to a day, which leaves about 60 attempts on the first day and 10 a day
+  after. A successful sign-in or a reset of the second factor clears the
+  count; a password reset alone does not. A device the member ticked "stay
+  signed in" on is not affected.
+
+- ＋ Added: The member gets a mail when the step locks. Ten wrong codes come
+  from somebody who entered the right password first; the mail says how long
+  the lock lasts and to set a new password if it was somebody else.
+
+- ＋ Added: **"Sign out on all devices"** in the member's settings. It ends
+  every sign-in of the account, the remembered ones included, and forgets
+  the devices trusted for the second step. Until now only a new password did
+  that, so a cookie copied off a device stayed good until it ran out. The
+  update itself signs nobody out.
+
+- ✓ Fixed: "Forgot password" answers the same for a member's address and a
+  stranger's, but took longer for the member's, because the mail was sent
+  before the reply. The mail is now sent after it. This needs PHP-FPM; under
+  another server API the difference stays.
+
+- ＋ Added: A forum that runs with the placeholder `__SALT__` as a salt says
+  so on every page of the admin area and once a day in the error log. That
+  happens when a configuration file is copied over an installed one; cookies
+  are then signed with a value anybody can look up. `docs/configuration.md`
+  says how to repair it and what that costs.
+
+- ＋ Added: The setting for allowed video sources names the entries without
+  an ending when it is opened or saved. `youtube` also allows `youtube.icu`;
+  write `youtube.com`. Such entries keep working.
+
+- ＋ Added: `setMaxBytesPerUser()` in `config/saito_config.php` limits the
+  space the uploads of one member take together, for instance `'500MB'`. The
+  number of files alone allows 5000 files of 8 MB. No limit unless you add
+  the call to your own configuration file.
+
+- Δ Changed: The reference PHP-FPM pool sets `request_terminate_timeout =
+  300s`. PHP's `max_execution_time` does not count time a request spends
+  waiting, so a few stuck requests could hold every worker. An existing pool
+  does not get the line by updating: add it.
+
+- ＋ Added: **The release tarball is attested.** The checksum beside it shows
+  that a download is whole, not where it is from. From this release on
+  GitHub also holds a signed statement that the file was built by this
+  repository's release workflow from the tag:
+  `gh attestation verify saito-<version>.tar.gz --repo Panxatony/Saito`.
+  `docs/update.md` has the full command.
+
 ## [8.5.6] - 2026-12-18 "nachlese"
 
 **A security update in a library. Install it soon. No migration, no
