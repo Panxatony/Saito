@@ -415,6 +415,45 @@ class UsersController extends AppController
     }
 
     /**
+     * Count a failed second-factor attempt, and tell the member if it locked.
+     *
+     * The mail is the point of the lock as much as the lock is: ten wrong
+     * codes come from somebody who got past the password, and the member is
+     * the only one who can do something about that. One mail per lock, so at
+     * most as many as there are locks — a handful on the first day, one a day
+     * after. Sent after the reply, which must not wait for a mail server.
+     *
+     * @param int $userId account whose second factor was tried
+     * @return void
+     */
+    private function registerSecondFactorFailure(int $userId): void
+    {
+        $until = (new SecondFactorLock())->registerFailure($userId);
+        if ($until === null) {
+            return;
+        }
+        $minutes = (int)ceil(max(1, $until->getTimestamp() - time()) / 60);
+        $duration = $minutes < 120
+            ? __('user.2fa.locked.duration.minutes', $minutes)
+            : __('user.2fa.locked.duration.hours', (int)ceil($minutes / 60));
+
+        AfterResponse::run(function () use ($userId, $duration): void {
+            try {
+                $user = $this->Users->get($userId);
+                $this->SaitoEmail->email([
+                    'recipient' => $user,
+                    'subject' => __('user.2fa.locked.email.subject', Configure::read('Saito.Settings.forum_name')),
+                    'sender' => 'register',
+                    'template' => 'user_second_factor_locked',
+                    'viewVars' => ['user' => $user, 'duration' => $duration],
+                ]);
+            } catch (Exception $e) {
+                (new ExceptionLogger())->write('Second-factor lock email failed', ['e' => $e]);
+            }
+        });
+    }
+
+    /**
      * What a member is told while the second step of their account is locked.
      *
      * @param \Cake\I18n\DateTime $until end of the lock
@@ -1439,7 +1478,7 @@ class UsersController extends AppController
 
         $ok = $Credentials->verifyCode($userId, $code) || $Codes->consume($userId, $code);
         if (!$ok) {
-            (new SecondFactorLock())->registerFailure($userId);
+            $this->registerSecondFactorFailure($userId);
             // A credential encrypted under a salt this installation no longer
             // has can never match, however right the code is. Saying "wrong
             // code" to that is a dead end the member cannot reason about, so
@@ -1745,7 +1784,7 @@ class UsersController extends AppController
         $json = (string)$this->request->getData('credential');
         $entity = $Passkeys->findForUser($userId, (string)$this->request->getData('credentialId'));
         if ($entity === null) {
-            (new SecondFactorLock())->registerFailure($userId);
+            $this->registerSecondFactorFailure($userId);
 
             return $this->jsonError(__('user.2fa.passkey.failed'), 400);
         }
@@ -1754,7 +1793,7 @@ class UsersController extends AppController
         try {
             $record = $service->verifyAssertion($json, $options, $Passkeys->toRecord($entity), $userId);
         } catch (\Throwable $e) {
-            (new SecondFactorLock())->registerFailure($userId);
+            $this->registerSecondFactorFailure($userId);
             (new ForbiddenLogger())->write(
                 sprintf('Passkey assertion failed for user id %d: %s', $userId, $e->getMessage()),
             );

@@ -101,8 +101,8 @@ device, and each has to prove itself again.
 **Wrong codes lock the step.** Ten wrong codes in a row lock the second step
 of your account for 15 minutes, the next ten for 30, and so on up to a day. The
 page says how long. The right code, once the lock has run out, clears the
-count. If the lock keeps coming back and it is not you mistyping, somebody has
-your password: change it.
+count. The forum sends you a mail when the step locks. If it was not you
+mistyping, somebody has your password: change it.
 
 **Sign out on all devices.** In your settings, "Sign out on all devices" ends
 every login of your account — the browser you left signed in somewhere, and

@@ -2070,6 +2070,18 @@ msgstr "Zu viele Fehlversuche. Dieser Schritt ist noch etwa {0} Minuten gesperrt
 msgid "user.2fa.locked.hours"
 msgstr "Zu viele Fehlversuche. Dieser Schritt ist noch etwa {0} Stunden gesperrt."
 
+msgid "user.2fa.locked.duration.minutes"
+msgstr "{0} Minuten"
+
+msgid "user.2fa.locked.duration.hours"
+msgstr "{0} Stunden"
+
+msgid "user.2fa.locked.email.subject"
+msgstr "Die Anmeldung an deinem Konto bei {0} ist gesperrt"
+
+msgid "user.2fa.locked.email.content"
+msgstr "Hallo {1},\n\njemand hat sich bei {0} mit dem richtigen Passwort an deinem Konto angemeldet und danach im zweiten Schritt zehnmal hintereinander einen falschen Code eingegeben. Dieser Schritt ist jetzt für {2} gesperrt.\n\nWarst du das, warte das Ende der Sperre ab und versuche es erneut; ein Gerät, auf dem du „Angemeldet bleiben“ gewählt hast, kommt weiterhin hinein.\n\nWarst du es nicht, kennt jemand dein Passwort. Dein zweiter Faktor hat ihn bisher draußen gehalten. Setze jetzt ein neues Passwort: über „Passwort vergessen“ auf der Anmeldeseite oder über „Passwort ändern“ in deinen Einstellungen auf einem Gerät, das noch angemeldet ist."
+
 #: src/Controller/UsersController.php
 msgid "user.2fa.unreadable"
 msgstr "Dein zweiter Faktor kann auf diesem Server nicht mehr gelesen werden — vermutlich hat sich der Sicherheitsschlüssel der Installation geändert. Melde dich mit einem Wiederherstellungs-Code an und richte die App neu ein."

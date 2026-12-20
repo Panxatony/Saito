@@ -1883,6 +1883,18 @@ msgstr "Too many failed attempts. This step is locked for about {0} more minutes
 msgid "user.2fa.locked.hours"
 msgstr "Too many failed attempts. This step is locked for about {0} more hours."
 
+msgid "user.2fa.locked.duration.minutes"
+msgstr "{0} minutes"
+
+msgid "user.2fa.locked.duration.hours"
+msgstr "{0} hours"
+
+msgid "user.2fa.locked.email.subject"
+msgstr "Sign-in to your account at {0} is locked"
+
+msgid "user.2fa.locked.email.content"
+msgstr "Hello {1},\n\nsomebody signed in to your account at {0} with the right password and then entered a wrong code at the second step ten times in a row. That step is now locked for {2}.\n\nIf that was you, wait for the lock to end and try again; a device you ticked \"stay signed in\" on still gets in.\n\nIf it was not you, somebody knows your password. Your second factor has kept them out so far. Set a new password now: use \"forgot password\" on the sign-in page, or \"change password\" in your settings on a device that is still signed in."
+
 #: src/Controller/UsersController.php
 msgid "user.2fa.unreadable"
 msgstr "Your second factor can no longer be read on this server — the installation's security key has most likely changed. Sign in with a recovery code and set the app up again."
