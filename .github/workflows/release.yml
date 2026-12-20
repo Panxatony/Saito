@@ -258,6 +258,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # For the attestation below: an OIDC token to obtain a signing
+      # certificate with, and the right to store what was signed. The third
+      # is what the action's documentation lists alongside them.
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -266,6 +272,20 @@ jobs:
         with:
           name: release-tarball
           path: build
+
+      # Where the tarball is from. The checksum beside it only shows that a
+      # download is whole: whoever can replace one release asset can replace
+      # both. The attestation is signed with a certificate issued to this
+      # workflow run and kept by GitHub apart from the release, so replacing
+      # the assets does not produce one. `dev/deploy.sh` checks it, and anybody
+      # can: `gh attestation verify saito-<version>.tar.gz --repo Panxatony/Saito`.
+      #
+      # Before the release is created, so a tarball that could not be attested
+      # is not published. Releases up to 8.5.6 and 8.4.31 have none.
+      - name: Attest where the tarball was built
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: build/saito-*.tar.gz
 
       - name: Extract CHANGELOG section for this version
         run: |
