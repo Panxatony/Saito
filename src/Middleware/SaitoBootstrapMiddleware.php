@@ -22,6 +22,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Saito\App\SaltCheck;
 
 /**
  * Loads Settings from DB into Configure.
@@ -85,6 +86,10 @@ class SaitoBootstrapMiddleware implements MiddlewareInterface
 
             return (new Response())->withLocation(Router::url('/'));
         }
+
+        // An installed forum: the installer is past the point where it would
+        // have replaced the placeholder, so finding it now is a fault.
+        SaltCheck::logOncePerDay();
 
         //// load settings
         $tableLocator = TableRegistry::getTableLocator();

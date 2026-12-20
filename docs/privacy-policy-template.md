@@ -27,7 +27,9 @@ deleted" is the honest answer with the current code.
 
 Failed logins are counted per IP address in the cache for 15 minutes as
 brute-force protection. That counter expires by itself and is not stored in the
-database.
+database. Failed attempts at the second step of a login are counted on the
+account instead (a number, and the time until which the step is locked); both
+are cleared by the next successful login.
 
 **Uploads.** Images a member uploads are stored on the server and are readable
 by anyone who can read the posting they are attached to.

@@ -105,6 +105,19 @@ die anderen bleiben angemeldet. Schaltest du die 2 Faktor Authentifizierung ab,
 änderst dein Passwort, oder setzt ein Administrator den zweiten Faktor zurück,
 verlieren **alle** Geräte ihr Vertrauen und müssen sich neu ausweisen.
 
+**Falsche Codes sperren den Schritt.** Zehn falsche Codes hintereinander
+sperren den zweiten Schritt deines Kontos für 15 Minuten, die nächsten zehn für
+30 und so weiter bis zu einem Tag. Die Seite sagt, wie lange noch. Der richtige
+Code nach Ablauf der Sperre setzt die Zählung zurück. Das Forum schickt dir
+eine Mail, wenn der Schritt gesperrt wird. Hast du dich nicht selbst vertippt,
+kennt jemand dein Passwort: ändere es.
+
+**Auf allen Geräten abmelden.** In deinen Einstellungen beendet „Auf allen
+Geräten abmelden" jede Anmeldung deines Kontos — den Browser, den du irgendwo
+angemeldet gelassen hast, und diesen hier — und vergisst die für den zweiten
+Schritt gemerkten Geräte. Passwort und zweiter Faktor bleiben, wie sie sind; du
+meldest dich wie gewohnt neu an.
+
 **Wenn das Forum es verlangt.** Manche Foren schreiben die 2 Faktor
 Authentifizierung für Moderatoren und Administratoren vor. Betrifft dich das und
 du hast sie noch nicht eingerichtet, landest du bei jedem Aufruf auf einer Seite,

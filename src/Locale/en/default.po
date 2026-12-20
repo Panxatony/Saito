@@ -558,6 +558,14 @@ msgstr ""
 msgid "admin.sysInfo.h"
 msgstr "System-Info"
 
+#: plugins/Admin/templates/layout/admin.php
+msgid "admin.salt.placeholder"
+msgstr "{0} in config/app.php still holds the placeholder __SALT__. Cookies are signed and second-factor secrets encrypted with a value anybody can look up. Set a random value of your own; docs/configuration.md says how and what changes for members when you do."
+
+#: plugins/Admin/src/Controller/SettingsController.php
+msgid "admin.setting.video_domains.labelOnly"
+msgstr "These entries name no ending and allow the name under every one: {0}. "{1}" also allows {1}.icu, which anybody can register. Write the whole domain instead, for instance {1}.com."
+
 #: plugins/Admin/src/Template/Admins/index.ctp:15
 msgid "admin.sysInfo.version"
 msgstr "Saito Version: {0}"
@@ -1737,6 +1745,18 @@ msgstr "Download my data"
 msgid "user.export.exp"
 msgstr "Everything this forum holds about you, as a JSON file."
 
+#: templates/Users/htmx_edit.php
+msgid "user.logout.everywhere.link"
+msgstr "Sign out on all devices"
+
+#: templates/Users/htmx_edit.php
+msgid "user.logout.everywhere.exp"
+msgstr "Ends every login of this account, here and on every other device, and forgets the devices trusted for the second step. Your password stays as it is."
+
+#: src/Controller/UsersController.php
+msgid "user.logout.everywhere.done"
+msgstr "You are signed out on all devices."
+
 #: templates/email/text/user_register_existing.php
 msgid "register_email_existing_subject"
 msgstr "Someone tried to register at {0}"
@@ -1858,6 +1878,26 @@ msgstr "No access to the app? Enter one of your recovery codes instead."
 #: templates/Users/htmx_two_factor.php
 msgid "user.2fa.error"
 msgstr "That code is not right."
+
+#: src/Controller/UsersController.php
+msgid "user.2fa.locked.minutes"
+msgstr "Too many failed attempts. This step is locked for about {0} more minutes."
+
+#: src/Controller/UsersController.php
+msgid "user.2fa.locked.hours"
+msgstr "Too many failed attempts. This step is locked for about {0} more hours."
+
+msgid "user.2fa.locked.duration.minutes"
+msgstr "{0} minutes"
+
+msgid "user.2fa.locked.duration.hours"
+msgstr "{0} hours"
+
+msgid "user.2fa.locked.email.subject"
+msgstr "Sign-in to your account at {0} is locked"
+
+msgid "user.2fa.locked.email.content"
+msgstr "Hello {1},\n\nsomebody signed in to your account at {0} with the right password and then entered a wrong code at the second step ten times in a row. That step is now locked for {2}.\n\nIf that was you, wait for the lock to end and try again; a device you ticked \"stay signed in\" on still gets in.\n\nIf it was not you, somebody knows your password. Your second factor has kept them out so far. Set a new password now: use \"forgot password\" on the sign-in page, or \"change password\" in your settings on a device that is still signed in."
 
 #: src/Controller/UsersController.php
 msgid "user.2fa.unreadable"

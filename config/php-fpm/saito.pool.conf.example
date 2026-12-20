@@ -36,6 +36,20 @@ pm.min_spare_servers = 2
 pm.max_spare_servers = 4
 pm.max_requests = 500
 
+; --- A request that never ends ---
+; PHP's max_execution_time counts the time PHP itself computes. A request
+; that waits — for a remote server, the database, a lock — is not counted and
+; holds its worker for as long as the wait lasts; pm.max_children of those and
+; the forum stops answering everybody. This limit is by the clock and ends
+; the worker.
+;
+; Well above nginx's fastcgi_read_timeout (60s in the reference vhost), on
+; purpose. Nothing a visitor does takes minutes, but the updater page runs
+; database migrations inside a web request, and a migration cut off halfway
+; is worse than a worker held for five minutes. Run large migrations from the
+; console (`bin/cake migrations migrate`), which this limit does not touch.
+request_terminate_timeout = 300s
+
 ; --- PHP runtime limits (override global php.ini for this app only) ---
 ; Keep upload_max_filesize ≤ nginx `client_max_body_size` (16 MB in the
 ; reference vhost). post_max_size should be slightly larger to allow for

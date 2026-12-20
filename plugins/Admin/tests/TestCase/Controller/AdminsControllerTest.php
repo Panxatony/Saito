@@ -139,4 +139,36 @@ class AdminsControllerTest extends IntegrationTestCase
             unset($_SERVER['SAITO_TEST_CANARY'], $_ENV['SAITO_TEST_CANARY']);
         }
     }
+
+    /**
+     * A forum running with the salt the repository ships tells its
+     * administrators, on every admin page and until it is repaired.
+     */
+    public function testAPlaceholderSaltIsNamedInTheAdminArea(): void
+    {
+        $salt = \Cake\Utility\Security::getSalt();
+        $this->_loginUser(1);
+        \Cake\Utility\Security::setSalt('__SALT__');
+        try {
+            $this->get('/admin');
+        } finally {
+            \Cake\Utility\Security::setSalt($salt);
+        }
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('Security.salt');
+        $this->assertResponseContains('__SALT__');
+    }
+
+    /**
+     * And says nothing where the salts are the installation's own.
+     */
+    public function testNoSaltWarningOnAConfiguredForum(): void
+    {
+        $this->_loginUser(1);
+        $this->get('/admin');
+
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('__SALT__');
+    }
 }

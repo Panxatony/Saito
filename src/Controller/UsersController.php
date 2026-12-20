@@ -32,9 +32,11 @@ use RuntimeException;
 use Saito\Exception\Logger\ExceptionLogger;
 use Saito\Exception\Logger\ForbiddenLogger;
 use Saito\Exception\SaitoForbiddenException;
+use Saito\Http\AfterResponse;
 use Saito\Posting\Posting;
 use Saito\User\Blocker\ManualBlocker;
 use Saito\User\Auth\LoginResult;
+use Saito\User\Auth\SecondFactorLock;
 use Saito\User\Auth\WebauthnService;
 use Saito\User\DataExport;
 use Saito\User\Permission\ResourceAI;
@@ -353,36 +355,28 @@ class UsersController extends AppController
     private const LOGIN_THROTTLE_WINDOW = 900;
 
     /**
-     * Cache key for a failed-login counter.
+     * Cache key for the failed-login counter of the password step.
      *
-     * The password step counts per client. The second factor counts per
-     * *account* and has a key of its own: the two used to share the client's
+     * Per client. The second factor has a count of its own, per account and
+     * in the database ({@see SecondFactorLock}): the two used to share this
      * counter, and the right password — which is what reaches the code step —
-     * cleared it. Nine wrong codes, the password again, nine more: the
-     * six-digit code could be guessed without ever being throttled. A correct
-     * password now clears only its own counter.
+     * cleared it.
      *
-     * @param int|null $secondFactorUserId account whose second factor is being tried
      * @return string
      */
-    private function _loginThrottleKey(?int $secondFactorUserId = null): string
+    private function _loginThrottleKey(): string
     {
-        if ($secondFactorUserId !== null) {
-            return 'login-throttle-2fa-' . $secondFactorUserId;
-        }
-
         return 'login-throttle-' . $this->getRequest()->clientIp();
     }
 
     /**
      * Whether the budget for failed attempts is spent for the current window.
      *
-     * @param int|null $secondFactorUserId see _loginThrottleKey()
      * @return bool
      */
-    private function _isLoginThrottled(?int $secondFactorUserId = null): bool
+    private function _isLoginThrottled(): bool
     {
-        $record = Cache::read($this->_loginThrottleKey($secondFactorUserId));
+        $record = Cache::read($this->_loginThrottleKey());
         if (!is_array($record)) {
             return false;
         }
@@ -397,12 +391,11 @@ class UsersController extends AppController
      * Records a failed attempt (starts a fresh window once the previous one
      * has elapsed).
      *
-     * @param int|null $secondFactorUserId see _loginThrottleKey()
      * @return void
      */
-    private function _registerFailedLogin(?int $secondFactorUserId = null): void
+    private function _registerFailedLogin(): void
     {
-        $key = $this->_loginThrottleKey($secondFactorUserId);
+        $key = $this->_loginThrottleKey();
         $record = Cache::read($key);
         if (!is_array($record) || (time() - $record['first']) >= self::LOGIN_THROTTLE_WINDOW) {
             $record = ['count' => 0, 'first' => time()];
@@ -412,14 +405,68 @@ class UsersController extends AppController
     }
 
     /**
-     * Clears a failed-login counter after the step it guards succeeded.
+     * Clears the failed-login counter after the password step succeeded.
      *
-     * @param int|null $secondFactorUserId see _loginThrottleKey()
      * @return void
      */
-    private function _clearLoginThrottle(?int $secondFactorUserId = null): void
+    private function _clearLoginThrottle(): void
     {
-        Cache::delete($this->_loginThrottleKey($secondFactorUserId));
+        Cache::delete($this->_loginThrottleKey());
+    }
+
+    /**
+     * Count a failed second-factor attempt, and tell the member if it locked.
+     *
+     * The mail is the point of the lock as much as the lock is: ten wrong
+     * codes come from somebody who got past the password, and the member is
+     * the only one who can do something about that. One mail per lock, so at
+     * most as many as there are locks — a handful on the first day, one a day
+     * after. Sent after the reply, which must not wait for a mail server.
+     *
+     * @param int $userId account whose second factor was tried
+     * @return void
+     */
+    private function registerSecondFactorFailure(int $userId): void
+    {
+        $until = (new SecondFactorLock())->registerFailure($userId);
+        if ($until === null) {
+            return;
+        }
+        $minutes = (int)ceil(max(1, $until->getTimestamp() - time()) / 60);
+        $duration = $minutes < 120
+            ? __('user.2fa.locked.duration.minutes', $minutes)
+            : __('user.2fa.locked.duration.hours', (int)ceil($minutes / 60));
+
+        AfterResponse::run(function () use ($userId, $duration): void {
+            try {
+                $user = $this->Users->get($userId);
+                $this->SaitoEmail->email([
+                    'recipient' => $user,
+                    'subject' => __('user.2fa.locked.email.subject', Configure::read('Saito.Settings.forum_name')),
+                    'sender' => 'register',
+                    'template' => 'user_second_factor_locked',
+                    'viewVars' => ['user' => $user, 'duration' => $duration],
+                ]);
+            } catch (Exception $e) {
+                (new ExceptionLogger())->write('Second-factor lock email failed', ['e' => $e]);
+            }
+        });
+    }
+
+    /**
+     * What a member is told while the second step of their account is locked.
+     *
+     * @param \Cake\I18n\DateTime $until end of the lock
+     * @return string
+     */
+    private function secondFactorLockedMessage(DateTime $until): string
+    {
+        $minutes = (int)ceil(max(1, $until->getTimestamp() - time()) / 60);
+        if ($minutes < 120) {
+            return __('user.2fa.locked.minutes', $minutes);
+        }
+
+        return __('user.2fa.locked.hours', (int)ceil($minutes / 60));
     }
 
     /**
@@ -458,6 +505,42 @@ class UsersController extends AppController
         }
 
         return $this->redirect('/');
+    }
+
+    /**
+     * Sign the member out on every device, this one included.
+     *
+     * For the member who left a browser signed in somewhere, or suspects a
+     * cookie was copied: until now only a new password ended those logins.
+     *
+     * @return \Cake\Http\Response|null
+     */
+    public function logoutEverywhere(): ?Response
+    {
+        $this->getRequest()->allowMethod('post');
+        $userId = (int)$this->CurrentUser->getId();
+        if (!$this->CurrentUser->isLoggedIn() || $userId < 1) {
+            throw new SaitoForbiddenException('Sign out everywhere without a login.');
+        }
+
+        $this->Users->endAllLogins($userId);
+        Log::write(
+            'info',
+            sprintf('User "%s" (id %d) signed out on every device.', $this->CurrentUser->get('username'), $userId),
+            ['scope' => ['saito.info']],
+        );
+
+        // This device as an ordinary logout would: its cookies no longer
+        // match anything, and leaving them would only earn a refusal later.
+        $request = $this->getRequest();
+        foreach ($request->getCookieCollection() as $cookie) {
+            $cookie = $cookie->withPath($request->getAttribute('webroot'));
+            $this->setResponse($this->getResponse()->withExpiredCookie($cookie));
+        }
+        $this->AuthUser->logout();
+        $this->Flash->set(__('user.logout.everywhere.done'), ['element' => 'success']);
+
+        return $this->redirect(['_name' => 'login']);
     }
 
     /**
@@ -572,6 +655,20 @@ class UsersController extends AppController
             return;
         }
 
+        // Not before the reply: issuing the token and handing the mail to the
+        // server take time an unknown address does not spend, and the reply
+        // that came later would name the member after all.
+        AfterResponse::run(fn() => $this->sendPasswordResetMail($user));
+    }
+
+    /**
+     * Issue a reset token for a member and mail the link.
+     *
+     * @param \App\Model\Entity\User $user the member
+     * @return void
+     */
+    private function sendPasswordResetMail(User $user): void
+    {
         $token = $this->fetchTable('PasswordResetTokens')->issueFor((int)$user->get('id'));
         $resetUrl = Router::url(
             ['controller' => 'Users', 'action' => 'htmxResetPassword', '?' => ['token' => $token]],
@@ -1365,11 +1462,12 @@ class UsersController extends AppController
             return null;
         }
 
-        // A budget of its own, per client: the password is already spent, so
+        // A budget of its own, per account: the password is already spent, so
         // without this the second factor would be a six-digit number somebody
         // could sit and guess.
-        if ($this->_isLoginThrottled($userId)) {
-            $this->set('errorMessage', __('user.authe.throttled'));
+        $lockedUntil = (new SecondFactorLock())->lockedUntil($userId);
+        if ($lockedUntil !== null) {
+            $this->set('errorMessage', $this->secondFactorLockedMessage($lockedUntil));
 
             return null;
         }
@@ -1380,7 +1478,7 @@ class UsersController extends AppController
 
         $ok = $Credentials->verifyCode($userId, $code) || $Codes->consume($userId, $code);
         if (!$ok) {
-            $this->_registerFailedLogin($userId);
+            $this->registerSecondFactorFailure($userId);
             // A credential encrypted under a salt this installation no longer
             // has can never match, however right the code is. Saying "wrong
             // code" to that is a dead end the member cannot reason about, so
@@ -1405,7 +1503,7 @@ class UsersController extends AppController
                 ? $this->response->withHeader('HX-Redirect', $login)
                 : $this->redirect($login);
         }
-        $this->_clearLoginThrottle($userId);
+        (new SecondFactorLock())->clear($userId);
         $this->_clearLoginThrottle();
 
         $session = $this->getRequest()->getSession();
@@ -1669,8 +1767,9 @@ class UsersController extends AppController
         if ($userId === null) {
             return $this->jsonError(__('user.2fa.passkey.expired'), 400);
         }
-        if ($this->_isLoginThrottled($userId)) {
-            return $this->jsonError(__('user.authe.throttled'), 429);
+        $lockedUntil = (new SecondFactorLock())->lockedUntil($userId);
+        if ($lockedUntil !== null) {
+            return $this->jsonError($this->secondFactorLockedMessage($lockedUntil), 429);
         }
 
         $options = $this->takeWebauthnOptions(
@@ -1685,7 +1784,7 @@ class UsersController extends AppController
         $json = (string)$this->request->getData('credential');
         $entity = $Passkeys->findForUser($userId, (string)$this->request->getData('credentialId'));
         if ($entity === null) {
-            $this->_registerFailedLogin($userId);
+            $this->registerSecondFactorFailure($userId);
 
             return $this->jsonError(__('user.2fa.passkey.failed'), 400);
         }
@@ -1694,7 +1793,7 @@ class UsersController extends AppController
         try {
             $record = $service->verifyAssertion($json, $options, $Passkeys->toRecord($entity), $userId);
         } catch (\Throwable $e) {
-            $this->_registerFailedLogin($userId);
+            $this->registerSecondFactorFailure($userId);
             (new ForbiddenLogger())->write(
                 sprintf('Passkey assertion failed for user id %d: %s', $userId, $e->getMessage()),
             );
@@ -1709,7 +1808,7 @@ class UsersController extends AppController
         if (!$this->AuthUser->completeSecondFactor($userId)) {
             return $this->jsonError(__('user.2fa.passkey.failed'), 400);
         }
-        $this->_clearLoginThrottle($userId);
+        (new SecondFactorLock())->clear($userId);
         $this->_clearLoginThrottle();
 
         $session = $this->getRequest()->getSession();
@@ -2195,7 +2294,7 @@ class UsersController extends AppController
             'tosAccept',
             // Logout is a bare button form (see element/users/logout_button):
             // no fields to tamper with; CSRF covers it.
-            'logout',
+            'logout', 'logoutEverywhere',
             // The WebAuthn ceremonies. These post JSON from the island, not a
             // rendered form, so there is no `_Token` to emit and none to check;
             // CSRF still covers them through the middleware, and each one is

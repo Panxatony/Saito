@@ -64,6 +64,20 @@ tar xzf "saito-$V.tar.gz"
 > hash itself:
 > `echo "$(awk '{print $1}' "saito-$V.tar.gz.sha256")  saito-$V.tar.gz" | sha256sum -c -`
 
+The checksum shows that the download is whole. It does not show where the
+tarball is from: it lies beside it on the same page. From 8.5.7 and 8.4.32 on
+the release pipeline also attests the tarball — a signed statement, kept by
+GitHub apart from the release, that this file was built by this repository's
+release workflow from the tag. With the GitHub CLI (2.49 or later):
+
+```bash
+gh attestation verify "saito-$V.tar.gz" --repo Panxatony/Saito \
+    --signer-workflow Panxatony/Saito/.github/workflows/release.yml \
+    --source-ref "refs/tags/$V"
+```
+
+Earlier releases have no attestation.
+
 ## 2. Copy the code, keep your data
 
 Copy everything **except** the paths that hold your own content and settings:

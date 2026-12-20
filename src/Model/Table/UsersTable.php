@@ -21,6 +21,7 @@ use Authentication\PasswordHasher\DefaultPasswordHasher;
 use Authentication\PasswordHasher\PasswordHasherFactory;
 use Authentication\PasswordHasher\PasswordHasherInterface;
 use Cake\Core\Configure;
+use Cake\Database\Expression\QueryExpression;
 use Cake\Datasource\EntityInterface;
 use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Event\Event;
@@ -32,6 +33,7 @@ use Cake\Validation\Validator;
 use DateTimeInterface;
 use Saito\App\Registry;
 use Saito\RequestUpload;
+use Saito\User\Auth\SecondFactorLock;
 use Saito\User\Permission\Permissions;
 use Stopwatch\Lib\Stopwatch;
 
@@ -530,6 +532,32 @@ class UsersTable extends AppTable
         $locator->get('TwoFactorRecoveryCodes')->clearFor($userId);
         $locator->get('TwoFactorTrustedDevices')->clearFor($userId);
         $locator->get('WebauthnCredentials')->clearFor($userId);
+        // Nothing is left to guess at, and whoever sets a factor up again
+        // should not inherit a lock from the one that is gone.
+        (new SecondFactorLock())->clear($userId);
+    }
+
+    /**
+     * End every login of an account, on every device.
+     *
+     * Raises the number the remember-me cookies are signed over and the
+     * sessions are fingerprinted with (User::_getAuthTokenMaterial()): each
+     * cookie stops matching at once, each session on its next request. The
+     * devices trusted for the second step go too — a copied cookie is the
+     * reason somebody asks for this, and a trust cookie copies as easily.
+     *
+     * The password and the second factor itself stay as they are.
+     *
+     * @param int $userId account
+     * @return void
+     */
+    public function endAllLogins(int $userId): void
+    {
+        $this->updateAll(
+            [new QueryExpression('login_generation = login_generation + 1')],
+            ['id' => $userId],
+        );
+        TableRegistry::getTableLocator()->get('TwoFactorTrustedDevices')->clearFor($userId);
     }
 
     public function autoUpdatePassword(int $userId, string $password): void

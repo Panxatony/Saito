@@ -98,6 +98,17 @@ Switching two-factor authentication off, changing your password, or an
 administrator resetting the second factor withdraws the trust from **every**
 device, and each has to prove itself again.
 
+**Wrong codes lock the step.** Ten wrong codes in a row lock the second step
+of your account for 15 minutes, the next ten for 30, and so on up to a day. The
+page says how long. The right code, once the lock has run out, clears the
+count. The forum sends you a mail when the step locks. If it was not you
+mistyping, somebody has your password: change it.
+
+**Sign out on all devices.** In your settings, "Sign out on all devices" ends
+every login of your account — the browser you left signed in somewhere, and
+this one — and forgets the devices remembered for the second step. Your
+password and your second factor stay as they are; you sign in again as usual.
+
 **When the forum requires it.** Some forums require two-factor authentication of
 moderators and administrators. If that applies to you and you have not set it up,
 every request lands on a page asking you to, instead of where you were going. Set

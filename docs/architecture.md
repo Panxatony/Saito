@@ -224,8 +224,25 @@ Two guards then run against whatever was established:
   dropped, which is what makes a password change log out every *other* device.
 - For an account with two-factor authentication, a remember-me cookie is
   honoured **only** alongside a trusted-device token issued after a second
-  factor was actually proved. The cookie alone is stateless and cannot be
-  revoked; the device row can.
+  factor was actually proved.
+
+The cookie's signature and the session's fingerprint are both taken over
+`User::auth_token_material`: the password hash, followed by
+`users.login_generation` once that is above zero. The cookie itself is
+stateless, so this is what revokes it — a new password, or "sign out on all
+devices" (`UsersTable::endAllLogins()`), which raises the number. At zero the
+value is the password hash alone, as it was before the column existed.
+
+Failed attempts at the second step are counted on the account
+(`Saito\User\Auth\SecondFactorLock`), not in the cache: every tenth in a row
+locks the step, 15 minutes at first and twice as long each further time, up
+to a day, and the member is mailed when a lock starts. The password step
+keeps its per-client counter in the cache.
+
+Work that must not show in the time a reply takes — the mail of "forgot
+password", which only a member's address causes — goes through
+`Saito\Http\AfterResponse` and runs on `Server.terminate`. That is after the
+reply only under PHP-FPM; elsewhere it runs at once.
 
 ### Which password formats are accepted
 

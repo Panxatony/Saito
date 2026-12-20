@@ -52,6 +52,16 @@
         <?php
     endforeach;
 
+    // Not a flash: it stays until the configuration is repaired.
+    $saltPlaceholders = \Saito\App\SaltCheck::placeholders();
+    if ($saltPlaceholders) :
+        ?>
+        <div class="alert alert-danger" role="alert">
+            <?= h(__('admin.salt.placeholder', implode(', ', $saltPlaceholders))) ?>
+        </div>
+        <?php
+    endif;
+
     echo $this->fetch('content');
     ?>
 </div>

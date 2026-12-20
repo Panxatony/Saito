@@ -13,7 +13,7 @@ done, and the mistakes that have already been made once.
   locations, incident history) are in `AGENTS.local.md`, which is deliberately
   *not* committed — this repository is public. If it is missing on your
   machine, you do not have operations access; ask the maintainer.
-- **As of:** 2026-12-18 (Saito 8.5.6 released; deployed: see `AGENTS.local.md`).
+- **As of:** 2026-12-20 (Saito 8.5.7 released; deployed: see `AGENTS.local.md`).
 
 If this file and the actual state of the repository or a system disagree, the
 actual state wins — check, do not assume, and correct this file.
@@ -251,9 +251,12 @@ dev/deploy.sh <test|beta|prod> <version>         # dry run: what would change
 dev/deploy.sh <test|beta|prod> <version> --go    # do it
 ```
 
-The script downloads the release artifact, verifies it, protects the
-installation's own files, backs up, copies, fixes ownership, clears caches,
-sets `db_version` and verifies. It does **not** run migrations: if it lists
+The script downloads the release artifact, verifies it (checksum, and from
+8.5.7 / 8.4.32 on the attestation that it was built by `release.yml` from the
+tag), protects the installation's own files, backs up, copies, removes the
+files the installed release shipped and the new one no longer does, fixes
+ownership, clears caches, sets `db_version` and verifies. Read the dry run's
+"to remove" list before `--go`. It does **not** run migrations: if it lists
 pending ones, run `bin/cake migrations migrate` on the target, then make sure
 `tmp/` and `logs/` are owned by the web user again. Deploy **prod before beta**
 when a release carries a migration.
