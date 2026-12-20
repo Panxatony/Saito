@@ -229,8 +229,8 @@ echo "verified, and it says $VERSION"
 # --- 2. pre-flight -----------------------------------------------------------
 say "pre-flight"
 prove_target_dir
-printf 'installed now:   '
-on_target "grep -oE \"8[.][0-9]+[.][0-9]+\" src/Lib/version.php | head -1" || true
+INSTALLED=$(on_target "grep -oE \"[0-9]+[.][0-9]+[.][0-9]+(-[A-Za-z0-9.]+)?\" src/Lib/version.php | head -1" 2>/dev/null || true)
+echo "installed now:   ${INSTALLED:-unknown}"
 # `db_version` needs the database, and the console may not have it: where the
 # connection is an env[] line on the FPM pool rather than config/.env, the web
 # server has it and a shell does not. POOL_CONF names that file per target so
@@ -349,11 +349,69 @@ else
 fi
 echo "changed files: $COUNT"
 
-# Nothing here removes files, deliberately: no --delete anywhere. It is what
-# lets an installation keep things the release does not ship — the Macfix
-# theme on beta, which lives only on the theme/macfix branch, and the .bak
-# files an operator left in config/. A --delete added later would take both.
-
+# --- 3b. what the installed release shipped and this one does not ------------
+# rsync runs without --delete, deliberately: that is what lets an installation
+# keep what no release ships — uploads, the symlinks into shared/, a theme of
+# its own, the .bak an operator left in config/. A --delete took 17 symlinks
+# and every avatar with them once (AGENTS.md §5).
+#
+# But it also meant that a file a release removed stayed on every installation
+# for good: a controller taken out of the code was still there to be routed
+# to. So the two releases are compared, not the release and the installation:
+# a file is removed only if the release installed now shipped it and this one
+# does not. What an installation added itself was in neither and is never a
+# candidate. On top of that the protected paths are left out, a symlink is
+# never removed, and a name with characters a shell could trip over is
+# reported and left alone.
+#
+# The removed files are not backed up here: they are in the release they came
+# from, which stays downloadable. Directories are left, empty or not.
+say "files the installed release shipped and this one does not"
+REMOVE_LIST="$WORK/remove.list"
+: > "$REMOVE_LIST"
+if [ -z "$INSTALLED" ] || [ "$INSTALLED" = "$VERSION" ]; then
+    echo "  none to look for (installed: ${INSTALLED:-unknown})"
+elif gh release download "$INSTALLED" --repo Panxatony/Saito \
+        --pattern "saito-$INSTALLED.tar.gz*" --dir "$WORK/installed" >/dev/null 2>&1 \
+    && ( cd "$WORK/installed" && sha256sum -c "saito-$INSTALLED.tar.gz.sha256" >/dev/null 2>&1 ); then
+    tar tzf "$WORK/installed/saito-$INSTALLED.tar.gz" \
+        | sed -e "s,^saito-$INSTALLED/,," -e 's,^\./,,' | grep -v '/$' | grep -v '^$' \
+        | sort -u > "$WORK/files-installed"
+    ( cd "$PKG" && find . \( -type f -o -type l \) | sed 's,^\./,,' | sort -u ) > "$WORK/files-new"
+    comm -23 "$WORK/files-installed" "$WORK/files-new" > "$WORK/remove.candidates"
+    for p in $PROTECTED; do
+        grep -v -e "^$p\$" -e "^$p/" "$WORK/remove.candidates" > "$WORK/remove.tmp" || true
+        mv "$WORK/remove.tmp" "$WORK/remove.candidates"
+    done
+    # Relative, no `..`, and nothing but plain characters.
+    grep -E '^[A-Za-z0-9._@+-][A-Za-z0-9._@+/ -]*$' "$WORK/remove.candidates" \
+        | grep -v -e '\.\./' -e '/\.\.$' > "$REMOVE_LIST" || true
+    ODD=$(grep -c . "$WORK/remove.candidates" || true)
+    REMOVE_COUNT=$(grep -c . "$REMOVE_LIST" || true)
+    if [ "$REMOVE_COUNT" -gt 0 ]; then
+        head -40 "$REMOVE_LIST" | sed 's/^/  /'
+        [ "$REMOVE_COUNT" -gt 40 ] && echo "  … and $((REMOVE_COUNT - 40)) more"
+    fi
+    echo "to remove: $REMOVE_COUNT (compared with $INSTALLED)"
+    # A brake. The first version of this comparison read the tarball's names
+    # with a leading `./` and the package's without, found nothing in common
+    # and listed 5199 files — every file of the installed release. A dry run
+    # caught it. Two releases that follow each other differ by a handful of
+    # files; a list longer than a twentieth of the release is taken for a
+    # fault in the comparison, not for a release, and nothing is removed.
+    INSTALLED_COUNT=$(grep -c . "$WORK/files-installed" || true)
+    if [ "$REMOVE_COUNT" -gt $((INSTALLED_COUNT / 20)) ]; then
+        echo "  that is more than a twentieth of the $INSTALLED_COUNT files of $INSTALLED —"
+        echo "  not believed, nothing will be removed. Compare the two releases by hand."
+        : > "$REMOVE_LIST"
+    fi
+    if [ "$ODD" -ne "$REMOVE_COUNT" ]; then
+        echo "  left alone because of their names: $((ODD - REMOVE_COUNT))"
+        grep -v -x -F -f "$REMOVE_LIST" "$WORK/remove.candidates" | head -10 | sed 's/^/    /'
+    fi
+else
+    echo "  could not fetch release $INSTALLED to compare with — nothing will be removed"
+fi
 
 if [ "$MODE" != "LIVE" ]; then
     say "dry run finished"
@@ -385,6 +443,21 @@ fi"
 say "transfer"
 rsync_to_target ""
 echo "done"
+
+if [ -s "$REMOVE_LIST" ]; then
+    say "removing what the release no longer ships"
+    # The list travels inside the command as a here-document: on_target's
+    # stdin is the command itself. `[ -f ] && [ ! -L ]`: a regular file and
+    # not a symlink, so a path an installation has turned into a link into
+    # shared/ is left. In braces, so that nothing runs if the `cd` in front
+    # of it failed.
+    on_target "{ n=0; while IFS= read -r f; do
+    if [ -f \"\$f\" ] && [ ! -L \"\$f\" ]; then rm -f -- \"\$f\" && n=\$((n + 1)); fi
+done <<'SAITO_REMOVE_LIST'
+$(cat "$REMOVE_LIST")
+SAITO_REMOVE_LIST
+echo \"removed: \$n\"; }"
+fi
 
 # --- 6. settle ---------------------------------------------------------------
 say "ownership, syntax, caches"
