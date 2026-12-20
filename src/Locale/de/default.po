@@ -2047,6 +2047,14 @@ msgid "user.2fa.error"
 msgstr "Der Code stimmt nicht."
 
 #: src/Controller/UsersController.php
+msgid "user.2fa.locked.minutes"
+msgstr "Zu viele Fehlversuche. Dieser Schritt ist noch etwa {0} Minuten gesperrt."
+
+#: src/Controller/UsersController.php
+msgid "user.2fa.locked.hours"
+msgstr "Zu viele Fehlversuche. Dieser Schritt ist noch etwa {0} Stunden gesperrt."
+
+#: src/Controller/UsersController.php
 msgid "user.2fa.unreadable"
 msgstr "Dein zweiter Faktor kann auf diesem Server nicht mehr gelesen werden — vermutlich hat sich der Sicherheitsschlüssel der Installation geändert. Melde dich mit einem Wiederherstellungs-Code an und richte die App neu ein."
 

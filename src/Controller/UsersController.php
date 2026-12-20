@@ -36,6 +36,7 @@ use Saito\Http\AfterResponse;
 use Saito\Posting\Posting;
 use Saito\User\Blocker\ManualBlocker;
 use Saito\User\Auth\LoginResult;
+use Saito\User\Auth\SecondFactorLock;
 use Saito\User\Auth\WebauthnService;
 use Saito\User\DataExport;
 use Saito\User\Permission\ResourceAI;
@@ -354,36 +355,28 @@ class UsersController extends AppController
     private const LOGIN_THROTTLE_WINDOW = 900;
 
     /**
-     * Cache key for a failed-login counter.
+     * Cache key for the failed-login counter of the password step.
      *
-     * The password step counts per client. The second factor counts per
-     * *account* and has a key of its own: the two used to share the client's
+     * Per client. The second factor has a count of its own, per account and
+     * in the database ({@see SecondFactorLock}): the two used to share this
      * counter, and the right password — which is what reaches the code step —
-     * cleared it. Nine wrong codes, the password again, nine more: the
-     * six-digit code could be guessed without ever being throttled. A correct
-     * password now clears only its own counter.
+     * cleared it.
      *
-     * @param int|null $secondFactorUserId account whose second factor is being tried
      * @return string
      */
-    private function _loginThrottleKey(?int $secondFactorUserId = null): string
+    private function _loginThrottleKey(): string
     {
-        if ($secondFactorUserId !== null) {
-            return 'login-throttle-2fa-' . $secondFactorUserId;
-        }
-
         return 'login-throttle-' . $this->getRequest()->clientIp();
     }
 
     /**
      * Whether the budget for failed attempts is spent for the current window.
      *
-     * @param int|null $secondFactorUserId see _loginThrottleKey()
      * @return bool
      */
-    private function _isLoginThrottled(?int $secondFactorUserId = null): bool
+    private function _isLoginThrottled(): bool
     {
-        $record = Cache::read($this->_loginThrottleKey($secondFactorUserId));
+        $record = Cache::read($this->_loginThrottleKey());
         if (!is_array($record)) {
             return false;
         }
@@ -398,12 +391,11 @@ class UsersController extends AppController
      * Records a failed attempt (starts a fresh window once the previous one
      * has elapsed).
      *
-     * @param int|null $secondFactorUserId see _loginThrottleKey()
      * @return void
      */
-    private function _registerFailedLogin(?int $secondFactorUserId = null): void
+    private function _registerFailedLogin(): void
     {
-        $key = $this->_loginThrottleKey($secondFactorUserId);
+        $key = $this->_loginThrottleKey();
         $record = Cache::read($key);
         if (!is_array($record) || (time() - $record['first']) >= self::LOGIN_THROTTLE_WINDOW) {
             $record = ['count' => 0, 'first' => time()];
@@ -413,14 +405,29 @@ class UsersController extends AppController
     }
 
     /**
-     * Clears a failed-login counter after the step it guards succeeded.
+     * Clears the failed-login counter after the password step succeeded.
      *
-     * @param int|null $secondFactorUserId see _loginThrottleKey()
      * @return void
      */
-    private function _clearLoginThrottle(?int $secondFactorUserId = null): void
+    private function _clearLoginThrottle(): void
     {
-        Cache::delete($this->_loginThrottleKey($secondFactorUserId));
+        Cache::delete($this->_loginThrottleKey());
+    }
+
+    /**
+     * What a member is told while the second step of their account is locked.
+     *
+     * @param \Cake\I18n\DateTime $until end of the lock
+     * @return string
+     */
+    private function secondFactorLockedMessage(DateTime $until): string
+    {
+        $minutes = (int)ceil(max(1, $until->getTimestamp() - time()) / 60);
+        if ($minutes < 120) {
+            return __('user.2fa.locked.minutes', $minutes);
+        }
+
+        return __('user.2fa.locked.hours', (int)ceil($minutes / 60));
     }
 
     /**
@@ -1380,11 +1387,12 @@ class UsersController extends AppController
             return null;
         }
 
-        // A budget of its own, per client: the password is already spent, so
+        // A budget of its own, per account: the password is already spent, so
         // without this the second factor would be a six-digit number somebody
         // could sit and guess.
-        if ($this->_isLoginThrottled($userId)) {
-            $this->set('errorMessage', __('user.authe.throttled'));
+        $lockedUntil = (new SecondFactorLock())->lockedUntil($userId);
+        if ($lockedUntil !== null) {
+            $this->set('errorMessage', $this->secondFactorLockedMessage($lockedUntil));
 
             return null;
         }
@@ -1395,7 +1403,7 @@ class UsersController extends AppController
 
         $ok = $Credentials->verifyCode($userId, $code) || $Codes->consume($userId, $code);
         if (!$ok) {
-            $this->_registerFailedLogin($userId);
+            (new SecondFactorLock())->registerFailure($userId);
             // A credential encrypted under a salt this installation no longer
             // has can never match, however right the code is. Saying "wrong
             // code" to that is a dead end the member cannot reason about, so
@@ -1420,7 +1428,7 @@ class UsersController extends AppController
                 ? $this->response->withHeader('HX-Redirect', $login)
                 : $this->redirect($login);
         }
-        $this->_clearLoginThrottle($userId);
+        (new SecondFactorLock())->clear($userId);
         $this->_clearLoginThrottle();
 
         $session = $this->getRequest()->getSession();
@@ -1684,8 +1692,9 @@ class UsersController extends AppController
         if ($userId === null) {
             return $this->jsonError(__('user.2fa.passkey.expired'), 400);
         }
-        if ($this->_isLoginThrottled($userId)) {
-            return $this->jsonError(__('user.authe.throttled'), 429);
+        $lockedUntil = (new SecondFactorLock())->lockedUntil($userId);
+        if ($lockedUntil !== null) {
+            return $this->jsonError($this->secondFactorLockedMessage($lockedUntil), 429);
         }
 
         $options = $this->takeWebauthnOptions(
@@ -1700,7 +1709,7 @@ class UsersController extends AppController
         $json = (string)$this->request->getData('credential');
         $entity = $Passkeys->findForUser($userId, (string)$this->request->getData('credentialId'));
         if ($entity === null) {
-            $this->_registerFailedLogin($userId);
+            (new SecondFactorLock())->registerFailure($userId);
 
             return $this->jsonError(__('user.2fa.passkey.failed'), 400);
         }
@@ -1709,7 +1718,7 @@ class UsersController extends AppController
         try {
             $record = $service->verifyAssertion($json, $options, $Passkeys->toRecord($entity), $userId);
         } catch (\Throwable $e) {
-            $this->_registerFailedLogin($userId);
+            (new SecondFactorLock())->registerFailure($userId);
             (new ForbiddenLogger())->write(
                 sprintf('Passkey assertion failed for user id %d: %s', $userId, $e->getMessage()),
             );
@@ -1724,7 +1733,7 @@ class UsersController extends AppController
         if (!$this->AuthUser->completeSecondFactor($userId)) {
             return $this->jsonError(__('user.2fa.passkey.failed'), 400);
         }
-        $this->_clearLoginThrottle($userId);
+        (new SecondFactorLock())->clear($userId);
         $this->_clearLoginThrottle();
 
         $session = $this->getRequest()->getSession();

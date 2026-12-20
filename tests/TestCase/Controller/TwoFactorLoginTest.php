@@ -508,6 +508,83 @@ class TwoFactorLoginTest extends IntegrationTestCase
     }
 
     /**
+     * The count is the account's and lives in the database: emptying the
+     * cache — every deploy does — used to hand out a fresh budget.
+     *
+     * @return void
+     */
+    public function testTheLockSurvivesTheCacheAndSaysHowLong(): void
+    {
+        $this->enrol();
+        $this->postPassword();
+        $this->carrySession();
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->mockSecurity();
+            $this->post('/users/two-factor', ['code' => '000000']);
+        }
+        Cache::clear('default');
+
+        $this->mockSecurity();
+        $this->post('/users/two-factor', ['code' => $this->currentCode()]);
+
+        $this->assertArrayNotHasKey('Auth', $_SESSION);
+        $this->assertResponseContains(__('user.2fa.locked.minutes', 15));
+        $user = TableRegistry::getTableLocator()->get('Users')->get(self::USER_ID);
+        $this->assertSame(10, $user->get('second_factor_failures'), 'an attempt during the lock is not counted');
+    }
+
+    /**
+     * Ten more failures after a lock has run out lock for twice as long.
+     *
+     * @return void
+     */
+    public function testTheSecondLockLastsTwiceAsLong(): void
+    {
+        $this->enrol();
+        $Users = TableRegistry::getTableLocator()->get('Users');
+        $Users->updateAll(
+            ['second_factor_failures' => 19, 'second_factor_locked_until' => new \Cake\I18n\DateTime('-1 minute')],
+            ['id' => self::USER_ID],
+        );
+        $this->postPassword();
+        $this->carrySession();
+
+        $this->mockSecurity();
+        $this->post('/users/two-factor', ['code' => '000000']);
+
+        $until = $Users->get(self::USER_ID)->get('second_factor_locked_until');
+        $this->assertNotNull($until);
+        $this->assertEqualsWithDelta(time() + 1800, $until->getTimestamp(), 30);
+    }
+
+    /**
+     * A lock that has run out lets the right code in, and the success wipes
+     * the count: a member who mistypes now and then never collects a lock.
+     *
+     * @return void
+     */
+    public function testASuccessClearsTheCount(): void
+    {
+        $this->enrol();
+        $Users = TableRegistry::getTableLocator()->get('Users');
+        $Users->updateAll(
+            ['second_factor_failures' => 14, 'second_factor_locked_until' => new \Cake\I18n\DateTime('-1 minute')],
+            ['id' => self::USER_ID],
+        );
+        $this->postPassword();
+        $this->carrySession();
+
+        $this->mockSecurity();
+        $this->post('/users/two-factor', ['code' => $this->currentCode()]);
+
+        $this->assertSame(self::USER_ID, $_SESSION['Auth']['id'] ?? null);
+        $user = $Users->get(self::USER_ID);
+        $this->assertSame(0, $user->get('second_factor_failures'));
+        $this->assertNull($user->get('second_factor_locked_until'));
+    }
+
+    /**
      * The right password must not refill the second factor's budget. The two
      * steps shared one counter, and the password step cleared it: nine wrong
      * codes, the password again, nine more, without end.
