@@ -179,6 +179,46 @@ trap 'rm -rf "$WORK"; trap - HUP;  kill -HUP  $$' HUP
 gh release download "$VERSION" --repo Panxatony/Saito \
     --pattern "saito-$VERSION.tar.gz*" --dir "$WORK" >/dev/null
 ( cd "$WORK" && sha256sum -c "saito-$VERSION.tar.gz.sha256" )
+
+# Where it is from. The release pipeline attests the tarball: a statement that
+# this digest was built by release.yml of this repository from this tag, signed
+# with a certificate issued to that workflow run and kept by GitHub apart from
+# the release assets. Releases before 8.5.7 and 8.4.32 have none and are
+# deployed on the checksum alone, as they always were; from those versions on
+# a package without one is not deployed.
+#
+# `gh attestation` verifies the signature and needs gh 2.49 or later. With an
+# older gh only the existence of an attestation for the digest is checked,
+# which whoever replaced the assets could not have created either, but which
+# takes GitHub's word for what it says.
+attestation_expected() {
+    case "$1" in
+        8.4.*) first=8.4.32 ;;
+        *)     first=8.5.7 ;;
+    esac
+    [ "$(printf '%s\n%s\n' "$first" "$1" | sort -V | head -n 1)" = "$first" ]
+}
+if attestation_expected "$VERSION"; then
+    if gh attestation verify --help >/dev/null 2>&1; then
+        gh attestation verify "$WORK/saito-$VERSION.tar.gz" --repo Panxatony/Saito \
+            --signer-workflow Panxatony/Saito/.github/workflows/release.yml \
+            --source-ref "refs/tags/$VERSION" >/dev/null \
+            || { echo "no valid attestation for saito-$VERSION.tar.gz — not deploying" >&2; exit 1; }
+        echo "attestation: verified (release.yml, refs/tags/$VERSION)"
+    else
+        DIGEST=$(sha256sum "$WORK/saito-$VERSION.tar.gz" | cut -d' ' -f1)
+        # On a 404 gh prints the error body to stdout, so the answer is only
+        # taken for a number if it is one.
+        FOUND=$(gh api "repos/Panxatony/Saito/attestations/sha256:$DIGEST" \
+            -q '.attestations | length' 2>/dev/null) || FOUND=0
+        case "$FOUND" in '' | *[!0-9]*) FOUND=0 ;; esac
+        [ "$FOUND" -gt 0 ] \
+            || { echo "no attestation for saito-$VERSION.tar.gz — not deploying" >&2; exit 1; }
+        echo "attestation: exists, signature NOT verified (this gh has no 'attestation' command; needs 2.49+)"
+    fi
+else
+    echo "attestation: none exists for $VERSION (first attested: 8.5.7, 8.4.32); checksum only"
+fi
 ( cd "$WORK" && tar xzf "saito-$VERSION.tar.gz" )
 PKG="$WORK/saito-$VERSION"
 [ -f "$PKG/src/Lib/version.php" ] || { echo "package looks wrong" >&2; exit 1; }

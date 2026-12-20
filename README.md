@@ -164,8 +164,9 @@ carries an inline `<script>`; see the content-security policy note in
 ### Create A Release
 
 Write the CHANGELOG section first, then push a version tag. CI runs the test
-suite, builds the tarball from a clean checkout and publishes it on the release
-page with its checksum, using that section as the release notes:
+suite, builds the tarball from a clean checkout, attests where it was built
+and publishes it on the release page with its checksum, using that section as
+the release notes:
 
 ```shell
 sh dev/check-changelog.sh 8.2.5           # does CHANGELOG.md describe it yet?
