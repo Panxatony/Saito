@@ -288,7 +288,8 @@ bin/cake two_factor_reset <username>
 ```
 
 Turns two-factor authentication off for one account, clearing the authenticator
-secret, the recovery codes, the trusted devices and the passkeys. The account
+secret, the recovery codes, the trusted devices and the passkeys, and with them
+the lock that wrong codes may have put on the second step. The account
 itself is untouched — it signs in with its password again and can set the second
 factor up anew.
 
