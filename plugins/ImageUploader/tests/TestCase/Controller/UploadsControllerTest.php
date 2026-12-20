@@ -324,6 +324,50 @@ class UploadsControllerTest extends IntegrationTestCase
         $this->assertEquals($count, $Uploads->find()->count());
     }
 
+    /**
+     * The number of files says little about the space they take. With a
+     * limit on the bytes, a member above it is refused and told the remedy.
+     */
+    public function testAddFailureMaxBytesPerUser()
+    {
+        // User 1 holds one upload of 1 MB in the fixture.
+        Configure::read('Saito.Settings.uploader')->setMaxBytesPerUser('500kB');
+        $this->loginJwt(1);
+        $Uploads = TableRegistry::getTableLocator()->get('ImageUploader.Uploads');
+        $count = $Uploads->find()->count();
+
+        try {
+            $this->upload($this->file);
+            $this->fail('an upload above the space limit was accepted');
+        } catch (GenericApiException $e) {
+            $this->assertStringContainsString('Your uploads take more than', $e->getMessage());
+        } finally {
+            Configure::read('Saito.Settings.uploader')->setMaxBytesPerUser(null);
+        }
+
+        $this->assertEquals($count, $Uploads->find()->count());
+    }
+
+    /**
+     * Below the limit the upload goes through, as it does without one.
+     */
+    public function testAddBelowMaxBytesPerUser()
+    {
+        Configure::read('Saito.Settings.uploader')->setMaxBytesPerUser('2MB');
+        $this->loginJwt(1);
+        $Uploads = TableRegistry::getTableLocator()->get('ImageUploader.Uploads');
+        $count = $Uploads->find()->count();
+
+        try {
+            $this->upload($this->file);
+        } finally {
+            Configure::read('Saito.Settings.uploader')->setMaxBytesPerUser(null);
+        }
+
+        $this->assertResponseCode(200);
+        $this->assertEquals($count + 1, $Uploads->find()->count());
+    }
+
     public function testAddFailureMaxDocumentSize()
     {
         Configure::read('Saito.Settings.uploader')

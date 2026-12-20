@@ -195,6 +195,7 @@ Saito ever sees it.
 | Call | Default | What it does |
 |---|---|---|
 | `setMaxNumberOfUploadsPerUser()` | `5000` | Files one member may hold at a time. |
+| `setMaxBytesPerUser()` | `null` (no limit) | Space the files of one member may take together, for instance `'500MB'`. The number of files alone allows 5000 × 8 MB. A member below the limit may still upload, so the total can end one file above it. An installation updating to this version has to add the call to its own `saito_config.php` to get the limit. |
 | `setDefaultMaxFileSize()` | `8MB` | Applies to every type without its own limit. |
 | `setDefaultMaxResize()` | `650kB` | Above this, jpeg and png are re-encoded smaller. |
 | `setImageCompressionQuality()` | `92` | Quality when re-encoding, 0–100. |

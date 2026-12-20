@@ -28,6 +28,9 @@ class UploaderConfig
     /** @var int max number of allowed uploads per user */
     private $maxNumberOfUploads = 10;
 
+    /** @var int|null max bytes all uploads of one user may take; null: no limit */
+    private $maxBytesPerUser = null;
+
     /** @var array allowed mime types */
     private $types = [];
 
@@ -180,6 +183,46 @@ class UploaderConfig
     public function getMaxNumberOfUploadsPerUser(): int
     {
         return $this->maxNumberOfUploads;
+    }
+
+    /**
+     * Sets how much space the uploads of one user may take together.
+     *
+     * The number of uploads alone says little: 5000 files of 8 MB are 40 GB
+     * for a single account. Off unless set — an installation that never had
+     * the limit must not start refusing uploads on an update.
+     *
+     * A member below the limit may still upload, so the total can end up one
+     * file above it; what is counted is what the files take after resizing.
+     *
+     * @param string|int|null $number bytes as int or string e.g. "500MB"; null for no limit
+     * @return self
+     */
+    public function setMaxBytesPerUser(string|int|null $number): self
+    {
+        if (is_string($number)) {
+            $number = self::parseSize($number, 'Max upload space per user', 1766188800);
+        }
+        if ($number !== null && $number < 1) {
+            throw new \InvalidArgumentException(
+                'Max upload space per user isn\'t a positive number.',
+                1766188800
+            );
+        }
+
+        $this->maxBytesPerUser = $number;
+
+        return $this;
+    }
+
+    /**
+     * Gets how much space the uploads of one user may take together.
+     *
+     * @return int|null bytes, or null for no limit
+     */
+    public function getMaxBytesPerUser(): ?int
+    {
+        return $this->maxBytesPerUser;
     }
 
     /**

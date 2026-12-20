@@ -123,6 +123,24 @@ class UploaderConfigTest extends TestCase
         $this->assertEquals(20, $config->getMaxNumberOfUploadsPerUser());
     }
 
+    public function testMaxBytesPerUser()
+    {
+        $config = new UploaderConfig();
+        $this->assertNull($config->getMaxBytesPerUser(), 'no limit unless one is set');
+
+        $config->setMaxBytesPerUser('500MB');
+        $this->assertSame(500 * 1024 * 1024, $config->getMaxBytesPerUser());
+
+        $config->setMaxBytesPerUser(1000);
+        $this->assertSame(1000, $config->getMaxBytesPerUser());
+
+        $config->setMaxBytesPerUser(null);
+        $this->assertNull($config->getMaxBytesPerUser());
+
+        $this->expectException(\InvalidArgumentException::class);
+        $config->setMaxBytesPerUser(0);
+    }
+
     public function testHasType()
     {
         $config = new UploaderConfig();

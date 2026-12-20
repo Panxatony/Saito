@@ -331,6 +331,11 @@ $config['Saito']['Settings']['uploader'] = (new UploaderConfig())
      */
     ->setMaxNumberOfUploadsPerUser(5000)
     /**
+     * Space the uploads of one user may take together, e.g. '500MB'.
+     * null: no limit beyond the number above.
+     */
+    ->setMaxBytesPerUser(null)
+    /**
      * Max file size
      */
     ->setDefaultMaxFileSize('8MB')

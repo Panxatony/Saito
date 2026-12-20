@@ -28,6 +28,9 @@ msgstr "Error: File with same name already uploaded."
 msgid "validation.error.maxNumberOfItems"
 msgstr "Error: Reached the maximal number of {0} uploads. Delete something in the archive below to make room."
 
+msgid "validation.error.maxBytes"
+msgstr "Error: Your uploads take more than {0} together. Delete something in the archive below to make room."
+
 msgid "validation.error.fileSize"
 msgstr "Error: File size exceeds allowed limit of {0}."
 
