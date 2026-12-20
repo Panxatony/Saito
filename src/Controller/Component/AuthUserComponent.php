@@ -745,7 +745,10 @@ class AuthUserComponent extends Component
      * changes — a self-service reset, an admin change, a "change password" from
      * another device — every session carrying the old fingerprint stops
      * matching and is dropped on its next request. That is what turns a password
-     * reset into "log out everywhere".
+     * reset into "log out everywhere". The fingerprint also covers the
+     * account's `login_generation` once that is above zero, so "sign out
+     * everywhere" (UsersTable::endAllLogins()) does the same without a new
+     * password; see User::_getAuthTokenMaterial().
      *
      * A session that predates this mechanism carries no fingerprint; it adopts
      * the current one and is trusted this once, so existing logins are not all
@@ -757,7 +760,7 @@ class AuthUserComponent extends Component
     private function sessionMatchesPassword(User $user): bool
     {
         $session = $this->getController()->getRequest()->getSession();
-        $current = hash('sha256', (string)$user->get('password'));
+        $current = hash('sha256', (string)$user->get('auth_token_material'));
         $stored = $session->read(self::PW_FINGERPRINT_KEY);
         if ($stored === null) {
             $session->write(self::PW_FINGERPRINT_KEY, $current);
@@ -780,10 +783,10 @@ class AuthUserComponent extends Component
      */
     public function refreshPasswordFingerprint(int $userId): void
     {
-        $user = $this->UsersTable->get($userId, fields: ['id', 'password']);
+        $user = $this->UsersTable->get($userId, fields: ['id', 'password', 'login_generation']);
         $this->getController()->getRequest()->getSession()->write(
             self::PW_FINGERPRINT_KEY,
-            hash('sha256', (string)$user->get('password'))
+            hash('sha256', (string)$user->get('auth_token_material'))
         );
     }
 

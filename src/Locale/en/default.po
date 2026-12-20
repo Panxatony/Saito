@@ -1737,6 +1737,18 @@ msgstr "Download my data"
 msgid "user.export.exp"
 msgstr "Everything this forum holds about you, as a JSON file."
 
+#: templates/Users/htmx_edit.php
+msgid "user.logout.everywhere.link"
+msgstr "Sign out on all devices"
+
+#: templates/Users/htmx_edit.php
+msgid "user.logout.everywhere.exp"
+msgstr "Ends every login of this account, here and on every other device, and forgets the devices trusted for the second step. Your password stays as it is."
+
+#: src/Controller/UsersController.php
+msgid "user.logout.everywhere.done"
+msgstr "You are signed out on all devices."
+
 #: templates/email/text/user_register_existing.php
 msgid "register_email_existing_subject"
 msgstr "Someone tried to register at {0}"

@@ -469,6 +469,42 @@ class UsersController extends AppController
     }
 
     /**
+     * Sign the member out on every device, this one included.
+     *
+     * For the member who left a browser signed in somewhere, or suspects a
+     * cookie was copied: until now only a new password ended those logins.
+     *
+     * @return \Cake\Http\Response|null
+     */
+    public function logoutEverywhere(): ?Response
+    {
+        $this->getRequest()->allowMethod('post');
+        $userId = (int)$this->CurrentUser->getId();
+        if (!$this->CurrentUser->isLoggedIn() || $userId < 1) {
+            throw new SaitoForbiddenException('Sign out everywhere without a login.');
+        }
+
+        $this->Users->endAllLogins($userId);
+        Log::write(
+            'info',
+            sprintf('User "%s" (id %d) signed out on every device.', $this->CurrentUser->get('username'), $userId),
+            ['scope' => ['saito.info']],
+        );
+
+        // This device as an ordinary logout would: its cookies no longer
+        // match anything, and leaving them would only earn a refusal later.
+        $request = $this->getRequest();
+        foreach ($request->getCookieCollection() as $cookie) {
+            $cookie = $cookie->withPath($request->getAttribute('webroot'));
+            $this->setResponse($this->getResponse()->withExpiredCookie($cookie));
+        }
+        $this->AuthUser->logout();
+        $this->Flash->set(__('user.logout.everywhere.done'), ['element' => 'success']);
+
+        return $this->redirect(['_name' => 'login']);
+    }
+
+    /**
      * register success (user clicked link in confirm mail)
      *
      * @param string $id user-ID
@@ -2219,7 +2255,7 @@ class UsersController extends AppController
             'tosAccept',
             // Logout is a bare button form (see element/users/logout_button):
             // no fields to tamper with; CSRF covers it.
-            'logout',
+            'logout', 'logoutEverywhere',
             // The WebAuthn ceremonies. These post JSON from the island, not a
             // rendered form, so there is no `_Token` to emit and none to check;
             // CSRF still covers them through the middleware, and each one is

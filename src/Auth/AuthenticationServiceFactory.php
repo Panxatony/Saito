@@ -130,6 +130,12 @@ class AuthenticationServiceFactory
             'Authentication.Cookie',
             [
                 'identifier' => $passwordIdentifier,
+                // What the cookie is signed over — not the bare password
+                // hash, so a member can end the cookies on other devices
+                // without a new password. See User::_getAuthTokenMaterial().
+                // These fields are the token's only; the identifier above
+                // keeps its own.
+                'fields' => ['username' => 'username', 'password' => 'auth_token_material'],
                 // Cake 5's Cookie::create() only understands the lower-case
                 // keys expires/httponly/secure/samesite; the legacy Cake 3
                 // spellings ('expire', 'httpOnly') are silently dropped, which
