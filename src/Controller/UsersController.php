@@ -32,6 +32,7 @@ use RuntimeException;
 use Saito\Exception\Logger\ExceptionLogger;
 use Saito\Exception\Logger\ForbiddenLogger;
 use Saito\Exception\SaitoForbiddenException;
+use Saito\Http\AfterResponse;
 use Saito\Posting\Posting;
 use Saito\User\Blocker\ManualBlocker;
 use Saito\User\Auth\LoginResult;
@@ -572,6 +573,20 @@ class UsersController extends AppController
             return;
         }
 
+        // Not before the reply: issuing the token and handing the mail to the
+        // server take time an unknown address does not spend, and the reply
+        // that came later would name the member after all.
+        AfterResponse::run(fn() => $this->sendPasswordResetMail($user));
+    }
+
+    /**
+     * Issue a reset token for a member and mail the link.
+     *
+     * @param \App\Model\Entity\User $user the member
+     * @return void
+     */
+    private function sendPasswordResetMail(User $user): void
+    {
         $token = $this->fetchTable('PasswordResetTokens')->issueFor((int)$user->get('id'));
         $resetUrl = Router::url(
             ['controller' => 'Users', 'action' => 'htmxResetPassword', '?' => ['token' => $token]],

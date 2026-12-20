@@ -99,6 +99,50 @@ class UsersControllerPasswordResetTest extends IntegrationTestCase
     }
 
     /**
+     * The token and the mail wait until the reply has left: issued before it,
+     * they made the reply for a member measurably slower than the one for a
+     * stranger, which is the answer the identical wording refuses to give.
+     */
+    public function testTokenAndMailWaitForTheResponseToLeave(): void
+    {
+        \Cake\Mailer\TransportFactory::drop('saito');
+        \Cake\Mailer\TransportFactory::setConfig('saito', ['className' => \Cake\TestSuite\TestEmailTransport::class]);
+        \Cake\TestSuite\TestEmailTransport::clearMessages();
+        \Saito\Http\AfterResponse::setDeferred(true);
+        try {
+            $this->post('/users/htmx-forgot-password', ['user_email' => 'alice@example.com']);
+
+            $this->assertResponseOk();
+            $this->assertResponseNotContains('name="user_email"');
+            $this->assertSame(0, $this->Tokens->find()->count(), 'no token while the reply is being made');
+            $this->assertSame([], \Cake\TestSuite\TestEmailTransport::getMessages());
+            $this->assertSame(1, \Saito\Http\AfterResponse::pending());
+
+            \Saito\Http\AfterResponse::flush();
+        } finally {
+            \Saito\Http\AfterResponse::setDeferred(null);
+        }
+
+        $this->assertSame(1, $this->Tokens->find()->where(['user_id' => 1])->count());
+        $this->assertCount(1, \Cake\TestSuite\TestEmailTransport::getMessages());
+    }
+
+    /**
+     * A stranger's address leaves nothing to do after the reply either.
+     */
+    public function testUnknownAddressQueuesNothing(): void
+    {
+        \Saito\Http\AfterResponse::setDeferred(true);
+        try {
+            $this->post('/users/htmx-forgot-password', ['user_email' => 'nobody@example.com']);
+            $this->assertSame(0, \Saito\Http\AfterResponse::pending());
+        } finally {
+            \Saito\Http\AfterResponse::setDeferred(null);
+        }
+        $this->assertResponseOk();
+    }
+
+    /**
      * Without a configured base URL the links come from the request's Host
      * header, which the requester chooses: the victim's genuine reset mail
      * would carry the token to `attacker.example`. Such a mail is not sent —
