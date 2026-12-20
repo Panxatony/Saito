@@ -32,6 +32,7 @@ use Cake\Validation\Validator;
 use DateTimeInterface;
 use Saito\App\Registry;
 use Saito\RequestUpload;
+use Saito\User\Auth\SecondFactorLock;
 use Saito\User\Permission\Permissions;
 use Stopwatch\Lib\Stopwatch;
 
@@ -530,6 +531,9 @@ class UsersTable extends AppTable
         $locator->get('TwoFactorRecoveryCodes')->clearFor($userId);
         $locator->get('TwoFactorTrustedDevices')->clearFor($userId);
         $locator->get('WebauthnCredentials')->clearFor($userId);
+        // Nothing is left to guess at, and whoever sets a factor up again
+        // should not inherit a lock from the one that is gone.
+        (new SecondFactorLock())->clear($userId);
     }
 
     public function autoUpdatePassword(int $userId, string $password): void

@@ -1860,6 +1860,14 @@ msgid "user.2fa.error"
 msgstr "That code is not right."
 
 #: src/Controller/UsersController.php
+msgid "user.2fa.locked.minutes"
+msgstr "Too many failed attempts. This step is locked for about {0} more minutes."
+
+#: src/Controller/UsersController.php
+msgid "user.2fa.locked.hours"
+msgstr "Too many failed attempts. This step is locked for about {0} more hours."
+
+#: src/Controller/UsersController.php
 msgid "user.2fa.unreadable"
 msgstr "Your second factor can no longer be read on this server — the installation's security key has most likely changed. Sign in with a recovery code and set the app up again."
 
