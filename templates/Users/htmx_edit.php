@@ -203,6 +203,16 @@
                 </a>
                 <span class="infoText"><?= h(__('user.2fa.settings.exp')) ?></span>
             </p>
+            <?php // A bare button form like logout: no fields, CSRF by token. ?>
+            <form method="post" action="<?= h($this->request->getAttribute('webroot') . 'users/logout-everywhere') ?>"
+                  style="margin-bottom: 1rem;">
+                <input type="hidden" name="_csrfToken"
+                       value="<?= h((string)$this->request->getAttribute('csrfToken')) ?>">
+                <button type="submit" class="btn btn-link p-0 align-baseline">
+                    <?= h(__('user.logout.everywhere.link')) ?>
+                </button>
+                <span class="infoText"><?= h(__('user.logout.everywhere.exp')) ?></span>
+            </form>
             <?php // A member's right to a copy of their own data is worthless if
                   // they cannot find it, so it sits beside the password link
                   // rather than in a legal page nobody opens. A plain link:
