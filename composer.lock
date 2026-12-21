@@ -852,16 +852,16 @@
         },
         {
             "name": "embed/embed",
-            "version": "v4.8.0",
+            "version": "v4.8.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-embed/Embed.git",
-                "reference": "eaf9592037ccf59dd1b7320a082da6c2bf1f0a94"
+                "reference": "84d02e32b3fa40869e767a5a4d0df0c65a717015"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-embed/Embed/zipball/eaf9592037ccf59dd1b7320a082da6c2bf1f0a94",
-                "reference": "eaf9592037ccf59dd1b7320a082da6c2bf1f0a94",
+                "url": "https://api.github.com/repos/php-embed/Embed/zipball/84d02e32b3fa40869e767a5a4d0df0c65a717015",
+                "reference": "84d02e32b3fa40869e767a5a4d0df0c65a717015",
                 "shasum": ""
             },
             "require": {
@@ -909,6 +909,10 @@
                     "email": "oom@oscarotero.com",
                     "homepage": "http://oscarotero.com",
                     "role": "Developer"
+                },
+                {
+                    "name": "Vítor de Oliveira",
+                    "email": "vitorjaime@gmail.com"
                 }
             ],
             "description": "PHP library to retrieve page info using oembed, opengraph, etc",
@@ -939,7 +943,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-11-26T22:29:57+00:00"
+            "time": "2026-12-06T18:50:35+00:00"
         },
         {
             "name": "endroid/qr-code",
