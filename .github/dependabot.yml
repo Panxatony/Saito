@@ -99,6 +99,14 @@ updates:
       # reviewed: 2026-11-08
       - dependency-name: typescript
         versions: [">=7"]
+      # Sass 2 removed the global colour functions (`red()`, `green()`,
+      # `blue()`), and Bootstrap 5.3.9, the newest there is, calls them in
+      # `scss/_functions.scss`: every theme fails to compile. The frontend
+      # job does not build CSS, so PR #208 was green with it. Remove this
+      # entry when Bootstrap compiles under Sass 2 (see also issue #68).
+      # reviewed: 2026-12-22
+      - dependency-name: sass
+        versions: [">=2"]
 
   # ------------------------------------------------------------------
   # The actions themselves. A pinned action with a vulnerability is a
