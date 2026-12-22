@@ -83,7 +83,7 @@ jobs:
       # third-party action in the repository, and a tag can be repointed by
       # whoever owns it. The blast radius is small — this workflow holds no
       # secrets and only `contents: read` — but a pin costs nothing.
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ matrix.php }}
           coverage: none
