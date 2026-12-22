@@ -20,10 +20,10 @@
     hashery "^1.5.1"
     keyv "^5.6.0"
 
-"@colordx/core@^7.5.0":
-  version "7.5.0"
-  resolved "https://registry.yarnpkg.com/@colordx/core/-/core-7.5.0.tgz#d51446a5dc41d8d81d487dc9f168ffed8a37931c"
-  integrity sha512-RikRlLV2j5QR6Jj5NrJn/CxqZzuWgfya/OuDLng7ZG/ZYQ73drvDGjE0ad8oNk/02/E3W8kQv0hL5LjIK2H0/g==
+"@colordx/core@^7.6.0":
+  version "7.6.1"
+  resolved "https://registry.yarnpkg.com/@colordx/core/-/core-7.6.1.tgz#33f286e74368333a45e2f896cdd41e0bbdfcae70"
+  integrity sha512-sp827Ru6AUeNPUvpdxtjONhD+YZxsM1ilwSP4f5rSt6XHMtfOK9OhavfjHik0iwfJKXNRmveEtcbQujA42y07Q==
 
 "@csstools/css-tokenizer@^4.0.2", "@csstools/css-tokenizer@^4.0.3":
   version "4.0.3"
@@ -545,10 +545,10 @@ cacheable@^2.5.0:
     keyv "^5.6.0"
     qified "^0.10.1"
 
-caniuse-lite@^1.0.30001826, caniuse-lite@^1.0.30001828, caniuse-lite@^1.0.30001832:
-  version "1.0.30001833"
-  resolved "https://registry.yarnpkg.com/caniuse-lite/-/caniuse-lite-1.0.30001833.tgz#3eae310a0d9eb5093ca468bb89b337c091e9f9ad"
-  integrity sha512-XJcnnYFV24XmwtjzSWuL0kXxIzVT7o7V3FQevoF/jfMn4AYLhr3FGXAzUwyS82mXyVW6X9i9rb4SgB/jUPPYFA==
+caniuse-lite@^1.0.30001826, caniuse-lite@^1.0.30001828, caniuse-lite@^1.0.30001835:
+  version "1.0.30001835"
+  resolved "https://registry.yarnpkg.com/caniuse-lite/-/caniuse-lite-1.0.30001835.tgz#531bb9317d0e57b67c7eb6c8a2b433a63f8f1801"
+  integrity sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==
 
 chokidar@^5.0.0:
   version "5.0.0"
@@ -572,14 +572,14 @@ cross-spawn@^7.0.6:
     which "^2.0.1"
 
 cssnano@^10:
-  version "10.1.1"
-  resolved "https://registry.yarnpkg.com/cssnano/-/cssnano-10.1.1.tgz#eb572cdf73e4d53598d5ed3684bbea8b4cd3902e"
-  integrity sha512-zYenkTu+/EP6oYn48ysClhPMxBRBTgyUqUS7kVLdnFVFDNDJAg7FyYKoRfdqobK+j0TVe19juq61CgtUfO2uXw==
+  version "10.2.0"
+  resolved "https://registry.yarnpkg.com/cssnano/-/cssnano-10.2.0.tgz#372e7f75b591cb012fbcaf39a11531c1841be821"
+  integrity sha512-iQ8qnfSw30+Yc1hVCgLHw90YFozZD9AQ4DsoIBhcPP94senvwNeBaBv2XcXytnlymE3h3ndUDP+jSI5r1VSVTw==
   dependencies:
-    "@colordx/core" "^7.5.0"
+    "@colordx/core" "^7.6.0"
     "@csstools/css-tokenizer" "^4.0.3"
     browserslist "^4.29.6"
-    caniuse-lite "^1.0.30001832"
+    caniuse-lite "^1.0.30001835"
     postcss-calc "^11.3.0"
 
 debug@^4.3.1, debug@^4.3.2, debug@^4.4.3:
