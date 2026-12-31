@@ -43,6 +43,8 @@ $remember = $this->Form->control(
             'style' => 'display: inline;',
         ],
         'type' => 'checkbox',
+        // Same as in templates/Users/htmx_login_form.php; see there.
+        'default' => '1',
         'style' => 'width: auto;',
         'tabindex' => 102,
         'class' => 'form-check-input',

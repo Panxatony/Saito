@@ -33,8 +33,11 @@ echo $this->Form->control('username', [
 echo $this->Form->control('password', [
     'class' => 'form-control', 'type' => 'password', 'label' => __('Password'),
 ]);
+// Ticked unless the member unticks it: a password manager may submit the form
+// before anybody gets to the box. `default`, not `checked`, so a form that
+// comes back after a wrong password keeps the member's own choice.
 echo $this->Html->div('form-check', $this->Form->control('remember_me', [
-    'type' => 'checkbox', 'class' => 'form-check-input',
+    'type' => 'checkbox', 'class' => 'form-check-input', 'default' => '1',
     'label' => ['text' => __('user.rememberMe.t'), 'class' => 'form-check-label'],
 ]));
 echo $this->Form->button(__('login_btn'), ['type' => 'submit', 'class' => 'btn btn-primary']);

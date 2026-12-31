@@ -27,6 +27,7 @@ use Cake\Core\Configure;
 use Cake\Event\Event;
 use Cake\Http\Cookie\Cookie;
 use Cake\Http\Exception\ForbiddenException;
+use Cake\Http\Response;
 use Cake\Log\Log;
 use Cake\ORM\TableRegistry;
 use Cake\Routing\Router;
@@ -190,6 +191,7 @@ class AuthUserComponent extends Component
             $user = null;
         }
         if (!empty($user)) {
+            $this->renewAuthCookie($user);
             $CurrentUser = CurrentUserFactory::createLoggedIn($user->toArray());
             $this->UsersTable->UserOnline->setOnline((string)$CurrentUser->getId(), true);
         } elseif ($this->isBot()) {
@@ -256,14 +258,6 @@ class AuthUserComponent extends Component
      */
     public function login(): LoginResult
     {
-        // Capture the authentication provider that succeeded BEFORE we
-        // destroy session/auth data — logout() resets _successfulAuthenticator
-        // and refreshAuthenticationProvider() needs to know if a cookie
-        // authenticator was used in this request.
-        $authenticationProvider = $this->Authentication
-            ->getAuthenticationService()
-            ->getAuthenticationProvider();
-
         // destroy any existing session or Authentication-data
         $this->logout();
 
@@ -287,7 +281,6 @@ class AuthUserComponent extends Component
         }
 
         $this->Authentication->setIdentity($user);
-        $this->refreshAuthenticationProvider($authenticationProvider);
         $CurrentUser = CurrentUserFactory::createLoggedIn($user->toArray());
         $this->setCurrentUser($CurrentUser);
 
@@ -802,43 +795,50 @@ class AuthUserComponent extends Component
     }
 
     /**
-     * Update persistent authentication providers for regular visitors.
+     * Push the end of "stay signed in" forward for a member who came back by it.
      *
-     * Users who visit somewhat regularly shall not be logged-out.
+     * The end is part of the signed token, not only of the cookie around it, so
+     * extending it takes a new token. Without this the login ended a fixed ten
+     * days after the password was typed, however often the member visited.
      *
+     * Call only once every check on the login has passed. The second factor's
+     * device trust is left alone on purpose: it keeps its own fixed end
+     * (TwoFactorTrustedDevicesTable::TRUST_DAYS), after which the factor is
+     * asked for again.
+     *
+     * @param User $user the account the cookie signed in
      * @return void
      */
-    private function refreshAuthenticationProvider($authenticationProvider = null)
+    private function renewAuthCookie(User $user): void
     {
-        // Persistent login provider is cookie based. Every time that cookie is
-        // used for a login its expiry is pushed forward.
-        if ($authenticationProvider instanceof CookieAuthenticator) {
-            $controller = $this->getController();
+        $provider = $this->Authentication
+            ->getAuthenticationService()
+            ->getAuthenticationProvider();
+        if (!$provider instanceof CookieAuthenticator) {
+            return;
+        }
 
-            $cookieKey = $authenticationProvider->getConfig('cookie.name');
-            $cookie = $controller->getRequest()->getCookieCollection()->get($cookieKey);
-            if (empty($cookieKey) || empty($cookie)) {
-                throw new \RuntimeException(
-                    sprintf('Auth-cookie "%s" not found for refresh.', $cookieKey),
-                    1569739698
-                );
-            }
+        $controller = $this->getController();
+        $request = $controller->getRequest();
 
-            // Keys mirror the cookie config in AuthenticationServiceFactory
-            // (Cake 5 spelling). Re-apply the security flags too: the cookie
-            // parsed from the request carries none, so without this the rolling
-            // refresh would strip HttpOnly/Secure/SameSite again.
-            $cookieConfig = $authenticationProvider->getConfig('cookie');
-            $refreshedCookie = $cookie
-                ->withExpiry($cookieConfig['expires'])
-                // Can't read path from cookies, so the default would be root '/'.
-                ->withPath($this->getController()->getRequest()->getAttribute('webroot'))
-                ->withHttpOnly(!empty($cookieConfig['httponly']))
-                ->withSecure(!empty($cookieConfig['secure']))
-                ->withSameSite($cookieConfig['samesite'] ?? null);
+        // Once a day is enough; not a new cookie on every request.
+        $token = $request->getCookie((string)$provider->getConfig('cookie.name'));
+        $token = is_string($token) ? json_decode($token, true) : $token;
+        $expires = is_array($token) ? (int)($token[1] ?? 0) : 0;
+        $renewed = $provider->getConfig('cookie.expires');
+        if ($renewed instanceof \DateTimeInterface && $renewed->getTimestamp() - $expires < 86400) {
+            return;
+        }
 
-            $response = $controller->getResponse()->withCookie($refreshedCookie);
-            $controller->setResponse($response);
+        // The authenticator mints a cookie only for a request that carries the
+        // ticked box. The member ticked it when this cookie was first issued.
+        $result = $provider->persistIdentity(
+            $request->withParsedBody([$provider->getConfig('rememberMeField') => '1']),
+            $controller->getResponse(),
+            $user,
+        );
+        if ($result['response'] instanceof Response) {
+            $controller->setResponse($result['response']);
         }
     }
 

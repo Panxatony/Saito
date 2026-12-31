@@ -87,11 +87,15 @@ Three things that surprise people who have not been told:
 Remove a device you no longer use in your settings. Switching two-factor
 authentication off removes every passkey with it.
 
-**"Stay signed in" still works.** Tick the box with your password and, once the
-code checks out, the forum remembers *that device* for 30 days — you come back
+**"Stay signed in" still works.** The box below your password is already
+ticked; clear it on a computer that is not yours. With it ticked, once the code
+checks out, the forum remembers *that device* for 30 days — you come back
 without a password and without a code. It applies only to devices where you
 actually entered the second factor; a standing pass from before you set it up is
 refused, because it would otherwise walk straight past the second factor.
+
+If you stay away for ten days, the sign-in on that device ends earlier. Every
+visit moves those ten days on, but not the 30 days.
 
 Signing out somewhere forgets only *that* device; the others stay signed in.
 Switching two-factor authentication off, changing your password, or an

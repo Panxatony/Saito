@@ -93,12 +93,15 @@ Drei Dinge, die überraschen, wenn man sie nicht weiß:
 Ein Gerät, das du nicht mehr nutzt, entfernst du in den Einstellungen. Schaltest
 du die 2 Faktor Authentifizierung ab, verschwinden alle Passkeys mit.
 
-**„Angemeldet bleiben" funktioniert weiterhin.** Setzt du das Häkchen beim
-Passwort, merkt sich das Forum nach dem Code *dieses Gerät* für 30 Tage — du
-kommst dann ohne Passwort und ohne Code wieder herein. Das gilt nur für Geräte,
+**„Angemeldet bleiben" funktioniert weiterhin.** Das Häkchen beim Passwort ist
+schon gesetzt; nimm es an fremden Rechnern heraus. Ist es gesetzt, merkt sich
+das Forum nach dem Code *dieses Gerät* für 30 Tage — du kommst dann ohne Passwort und ohne Code wieder herein. Das gilt nur für Geräte,
 auf denen du den zweiten Faktor tatsächlich eingegeben hast; ein alter
 Dauer-Zugang von vor der Einrichtung wird abgewiesen und würde den zweiten
 Faktor sonst umgehen.
+
+Besuchst du das Forum zehn Tage lang nicht, endet die Anmeldung auf dem Gerät
+schon früher. Jeder Besuch schiebt diese zehn Tage weiter, die 30 Tage nicht.
 
 Meldest du dich irgendwo bewusst ab, vergisst das Forum nur *dieses* Gerät —
 die anderen bleiben angemeldet. Schaltest du die 2 Faktor Authentifizierung ab,

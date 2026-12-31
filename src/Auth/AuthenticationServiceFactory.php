@@ -140,8 +140,8 @@ class AuthenticationServiceFactory
                 // keys expires/httponly/secure/samesite; the legacy Cake 3
                 // spellings ('expire', 'httpOnly') are silently dropped, which
                 // turned the remember-me cookie into a flag-less session cookie
-                // (no expiry -> users logged out daily). Keep these in sync with
-                // AuthUserComponent::refreshAuthenticationProvider().
+                // (no expiry -> users logged out daily). The ten days count from
+                // the last visit; see AuthUserComponent::renewAuthCookie().
                 'cookie' => [
                     'expires' => new \DateTimeImmutable('+10 days'),
                     'path' => Router::url('/', false),

@@ -21,6 +21,7 @@ use Cake\Controller\ComponentRegistry;
 use Cake\Controller\Controller;
 use Cake\Core\Configure;
 use Cake\Event\Event;
+use Cake\Http\Cookie\CookieCollection;
 use Cake\Http\Response;
 use Cake\Http\ServerRequest;
 use Cake\Http\ServerRequestFactory;
@@ -176,32 +177,34 @@ class AuthUserComponentTest extends IntegrationTestCase
         $hmac = hash_hmac('sha1', $value, \Cake\Utility\Security::getSalt());
         $hash = $hasher->hash($value . $hmac);
         $cookieName = Configure::read('Security.cookieAuthName');
-        $webroot = '/sub/';
-        $request = (new ServerRequest([
+        // Starting the component on a request that carries the cookie renews it.
+        $this->_setup(new ServerRequest([
             'cookies' => [$cookieName => json_encode([$username, $hash])],
-            'webroot' => $webroot,
         ]));
-        $this->_setup($request);
-
-        /// Trigger refresh on cookie-login
-        $this->component->login();
 
         /// Test that cookie is set
-        $cookie = $this->controller->getResponse()->getCookie($cookieName);
-        $this->assertNotEmpty($cookie);
+        $cookies = CookieCollection::createFromHeader(
+            $this->controller->getResponse()->getHeader('Set-Cookie'),
+        );
+        $this->assertTrue($cookies->has($cookieName));
+        $cookie = $cookies->get($cookieName);
 
-        /// Test that cookie expiry is set
+        /// Test that the expiry is set, on the cookie and in the token it carries
         $authProvider = $this->component->Authentication
             ->getAuthenticationService()
             ->authenticators()
             ->get('Cookie');
-        $expire = $authProvider->getConfig('cookie.expires');
-        $this->assertWithinRange($expire->getTimestamp(), (int)$cookie['expires'], 2);
-        $this->assertEquals($webroot, $cookie['path']);
+        $expire = $authProvider->getConfig('cookie.expires')->getTimestamp();
+        $this->assertWithinRange($expire, (int)$cookie->getExpiresTimestamp(), 2);
+        $token = json_decode((string)$cookie->getValue(), true);
+        $this->assertCount(3, $token, 'an old two-part token is replaced by a current one');
+        $this->assertSame($expire, $token[1]);
+        // The path of the cookie it replaces, or the browser keeps both.
+        $this->assertSame($authProvider->getConfig('cookie.path'), $cookie->getPath());
 
         /// Refresh must preserve the security flags (not strip them)
-        $this->assertTrue($cookie['httponly']);
-        $this->assertEquals('Lax', $cookie['samesite']);
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertSame('Lax', $cookie->getSameSite()?->value);
     }
 
     /**

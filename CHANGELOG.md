@@ -11,6 +11,19 @@
 > and Saito 8.5.x before then: switch PHP first, then Saito. `docs/update.md`
 > has the steps.
 
+## [Unreleased]
+
+- Δ Changed: **"Stay signed in" is ticked in the sign-in form.** A browser that
+  fills in the password and submits the form at once left no time to tick it,
+  and the member was signed out again as soon as the session ended. Clear the
+  box on a computer that is not yours. After a wrong password the form keeps
+  what the member chose.
+
+- ✓ Fixed: "Stay signed in" ended ten days after the password was typed, even
+  for somebody who visited every day. The ten days now count from the last
+  visit. With a second factor, the device is still asked for it again after
+  30 days.
+
 ## [8.5.7] - 2026-12-20 "riegel"
 
 **A security update for the sign-in. Install it soon. Two migrations add

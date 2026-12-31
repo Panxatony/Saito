@@ -80,12 +80,6 @@ parameters:
 			path: src/Controller/Component/AuthUserComponent.php
 
 		-
-			message: '#^Variable \$cookie in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.variable
-			count: 1
-			path: src/Controller/Component/AuthUserComponent.php
-
-		-
 			message: '#^Unreachable statement \- code above always terminates\.$#'
 			identifier: deadCode.unreachable
 			count: 1
