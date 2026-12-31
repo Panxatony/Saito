@@ -17,6 +17,7 @@ use App\Model\Table\TwoFactorTrustedDevicesTable;
 use App\Model\Table\WebauthnCredentialsTable;
 use Cake\Cache\Cache;
 use Cake\Core\Configure;
+use Cake\Http\Cookie\CookieCollection;
 use Cake\ORM\TableRegistry;
 use OpenSSLAsymmetricKey;
 use OTPHP\TOTP;
@@ -188,10 +189,12 @@ class WebauthnLoginTest extends IntegrationTestCase
     private function issuedCookies(): array
     {
         $cookies = [];
-        foreach ($this->_response->getHeader('Set-Cookie') as $line) {
-            [$pair] = explode(';', $line, 2);
-            [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
-            $cookies[$name] = rawurldecode($value);
+        // A cookie sent to be deleted is not one handed out: the login clears
+        // the old remember-me cookie before it may issue a new one.
+        foreach (CookieCollection::createFromHeader($this->_response->getHeader('Set-Cookie')) as $cookie) {
+            if (!$cookie->isExpired()) {
+                $cookies[$cookie->getName()] = (string)$cookie->getValue();
+            }
         }
         foreach ($this->_response->getCookies() as $name => $cookie) {
             $cookies[$name] = (string)$cookie['value'];

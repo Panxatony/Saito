@@ -47,15 +47,6 @@
              exists to make that safe (resolved host, public address, pinned
              connection); the analysis sees the request and not the checks.
              Limited to this file so any other tainted request is reported. -->
-        <!-- Psalm does not resolve the constant CACHE in a file that also
-             imports the class Cake\Cache\Cache, although it is declared in
-             the stub like the others. PHPStan checks constants everywhere. -->
-        <UndefinedConstant>
-            <errorLevel type="suppress">
-                <file name="plugins/ImageUploader/src/ImageUploaderPlugin.php" />
-                <file name="plugins/Sitemap/src/Lib/SitemapCollection.php" />
-            </errorLevel>
-        </UndefinedConstant>
         <TaintedSSRF>
             <errorLevel type="suppress">
                 <file name="plugins/BbcodeParser/src/Lib/Http/SsrfGuardedClient.php" />
